@@ -61,6 +61,13 @@
     button:hover:not(:disabled) { filter: brightness(1.12); }
     button:active:not(:disabled) { transform: scale(.96); }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    body[data-team] { background-image: linear-gradient(180deg, color-mix(in srgb, var(--team) 22%, transparent), transparent 420px); background-repeat: no-repeat; }
+    body[data-team] header { border-bottom: 2px solid var(--team); }
+    body[data-team] .text-amber-400, body[data-team] .text-amber-500 { color: var(--team-text) !important; }
+    body[data-team] .bg-amber-500 { background-color: var(--team) !important; color: var(--on-team) !important; }
+    body[data-team] [class*="bg-amber-500/"] { background-color: color-mix(in srgb, var(--team) 14%, transparent) !important; }
+    body[data-team] [class*="border-amber-"] { border-color: color-mix(in srgb, var(--team) 60%, transparent) !important; }
+    body[data-team] .bg-surface { border-color: color-mix(in srgb, var(--team) 30%, #1e293b); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
@@ -243,7 +250,6 @@
       </div>
     </section>
 
-    
     <!-- ========== VIEW 3: LIVE AUCTION ROOM ========== -->
     <section id="view-auction" class="hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -446,7 +452,6 @@
     appId: "1:188257480366:web:959dea31116e8b922ac73f"
   });
 </script>
-
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1251,6 +1256,19 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     finish.className = 'w-full mt-2 py-2.5 rounded-xl bg-amber-500 text-black text-xs font-bold';
     document.getElementById('hostControlsBar').append(finish);
 
+    // colours for the chosen franchise: [main, text on main, readable text on dark]
+    const THEMES = { CSK: ['#FACC15', '#111827', '#FDE047'], MI: ['#1D6FE0', '#FFFFFF', '#60A5FA'], RCB: ['#D5152F', '#FFFFFF', '#FB7185'],
+      KKR: ['#6D3FC0', '#FFFFFF', '#C4A1FF'], SRH: ['#F97316', '#111827', '#FB923C'], RR: ['#DB2777', '#FFFFFF', '#F472B6'],
+      DC: ['#2F55D4', '#FFFFFF', '#93B4FF'], PBKS: ['#DC2626', '#FFFFFF', '#F87171'], LSG: ['#0EA5E9', '#111827', '#7DD3FC'], GT: ['#C9A75D', '#111827', '#E3C985'] };
+    function applyTheme() {
+      const theme = THEMES[myTeamCode], body = document.body;
+      if ((body.dataset.team || '') === (theme ? myTeamCode : '')) return;
+      if (!theme) return delete body.dataset.team;
+      body.dataset.team = myTeamCode;
+      ['--team', '--on-team', '--team-text'].forEach((name, i) => body.style.setProperty(name, theme[i]));
+    }
+    setInterval(applyTheme, 250);
+
     function timeLeft() {
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
       if (key !== clockKey) {
@@ -1389,7 +1407,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       const lot = roomData.code + ':' + roomData.currentIndex, now = Date.now();
       if (lot !== botLot) { botLot = lot; botLimits = {}; botWait = now + 900; }
       const p = PLAYER_POOL[roomData.currentIndex], price = priceNow(roomData, p);
-      if (roomData.currentBid !== botSeen) { botSeen = roomData.currentBid; botWait = now + (unsubscribeRoom ? 2000 + Math.random() * 1500 : 600 + Math.random() * 900); }
+      if (roomData.currentBid !== botSeen) { botSeen = roomData.currentBid; botWait = now + (unsubscribeRoom ? 900 + Math.random() * 1100 : 400 + Math.random() * 500); }
       const keen = Object.values(roomData.teams).filter(t => {
         if (!t.ownerId.startsWith('bot_') || t.code === roomData.highestBidderTeam || blockReason(t, p, price)) return false;
         botLimits[t.code] ??= botLimit(t, p);
