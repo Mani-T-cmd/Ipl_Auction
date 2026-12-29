@@ -1107,7 +1107,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       if (bidding) document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       reasonEl.textContent = disabledReason;
       if (disabledReason) document.getElementById('btnBidLabel').textContent = disabledReason;
-      document.getElementById('btnFinish').classList.toggle('hidden', !Object.values(roomData.teams || {}).some(t => t.ownerId.startsWith('bot_')));
+      document.getElementById('btnFinish').classList.toggle('hidden', Boolean(unsubscribeRoom));
       reasonEl.classList.toggle('hidden', !disabledReason);
 
       // Host Controls
@@ -1215,7 +1215,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     }, 8000);
     // Let the host fast-forward a lot when the room contains AI teams.
     window.finishPlayer = async () => {
-      if (!isHost() || roomData.status !== 'auction' || roomData.paused) return;
+      if (unsubscribeRoom || !isHost() || roomData.status !== 'auction' || roomData.paused) return;
       const index = roomData.currentIndex;
       const lot = roomData.code + ':' + index;
       if (lot !== botLot) { botLot = lot; botLimits = {}; }
