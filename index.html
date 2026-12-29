@@ -30,6 +30,7 @@
     };
   </script>
 
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     body {
       background-color: #070B14;
@@ -81,6 +82,24 @@
       #setsOverlay > div, #xiOverlay > div, #manageOverlay > div { border-radius: 20px 20px 0 0; max-height: 90%; animation: rise .3s ease-out; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
     }
     @media (prefers-reduced-motion: reduce) { .pop, .slide, .urgent { animation: none; } }
+    /* ---- stadium night design ---- */
+    body { background-color: #060a14 !important; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(60% 40% at 15% 0%, rgba(99,140,255,.18), transparent), radial-gradient(60% 40% at 85% 0%, rgba(255,190,70,.14), transparent); }
+    header { background: rgba(8,12,22,.82) !important; backdrop-filter: blur(14px); }
+    h1, h2, h3, #currentBidValue, #timerValue, #btnBidLabel { font-family: "Barlow Condensed", system-ui, sans-serif; letter-spacing: .01em; }
+    .bg-surface { background: linear-gradient(160deg, rgba(27,37,62,.92), rgba(12,18,32,.94)) !important; box-shadow: 0 14px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05); }
+    #playerName { font-size: clamp(2.2rem, 9vw, 3.6rem); line-height: 1; text-transform: uppercase; }
+    #currentBidValue { font-size: clamp(2.4rem, 10vw, 3.4rem); line-height: 1; }
+    #timerValue { font-size: 3.6rem; line-height: 1; }
+    #timerBox { border-radius: 999px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 4px solid var(--team, #f59e0b); }
+    #btnPlaceBid { border-radius: 16px; font-size: 1.35rem; box-shadow: 0 10px 26px color-mix(in srgb, var(--team, #f59e0b) 40%, transparent); }
+    input, select { border-radius: 12px !important; }
+    input:focus, select:focus, button:focus-visible { outline: 2px solid var(--team, #f59e0b); outline-offset: 2px; }
+    @media (max-width: 640px) {
+      #timerBox { padding: 8px; min-width: 88px; }
+      #timerValue { font-size: 2.6rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
@@ -273,7 +292,7 @@
           <div class="bg-surface border border-hairline rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2">
               <span id="auctionSetBadge" class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold uppercase tracking-wider">Marquee Set</span>
-              <span id="auctionProgressText" class="text-slate-400 font-medium tabular-nums">Player 1 of 60</span>
+              <span id="auctionProgressText" class="text-slate-400 font-medium tabular-nums"></span>
               <button onclick="showSets()" class="px-2.5 py-0.5 rounded-md border border-hairline text-slate-200 font-bold">Sets and next players</button>
             </div>
             <div class="flex items-center gap-2">
@@ -299,7 +318,7 @@
                   <span id="playerNatTag" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-bold text-sky-300">🇮🇳 Indian</span>
                   <span id="playerBaseTag" class="px-2.5 py-1 rounded-lg bg-canvas border border-hairline text-xs font-semibold text-slate-400 tabular-nums">Base: ₹2.0 Cr</span>
                 </div>
-                <h2 id="playerName" class="text-3xl sm:text-4xl font-black tracking-tight text-white">Virat Kohli</h2>
+                <h2 id="playerName" class="text-3xl sm:text-4xl font-black tracking-tight text-white"></h2>
                 <div class="flex items-center gap-2 text-xs text-slate-400">
                   <span>Star Rating:</span>
                   <span id="playerTierStars" class="text-amber-400 font-bold tracking-wider">★★★★★</span>
@@ -467,7 +486,6 @@
 </script>
 
 
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -491,78 +509,12 @@
     const getFranchise = (c) => FRANCHISES.find(f => f.code === c) || FRANCHISES[0];
 
     // 60 curated IPL players (name, role, isOS, base in Cr, tier 1-10, set)
-    let PLAYER_POOL = [
-      // Marquee Set (10)
-      { id:'p01', name:'Virat Kohli',        role:'Batter',      isOS:false, base:2.0, tier:9.6, set:'Marquee Set' },
-      { id:'p02', name:'Jasprit Bumrah',     role:'Fast Bowler', isOS:false, base:2.0, tier:9.8, set:'Marquee Set' },
-      { id:'p03', name:'Suryakumar Yadav',   role:'Batter',      isOS:false, base:2.0, tier:9.5, set:'Marquee Set' },
-      { id:'p04', name:'Hardik Pandya',      role:'All-Rounder', isOS:false, base:2.0, tier:9.3, set:'Marquee Set' },
-      { id:'p05', name:'Rashid Khan',        role:'Spinner',     isOS:true,  base:2.0, tier:9.5, set:'Marquee Set' },
-      { id:'p06', name:'Travis Head',        role:'Batter',      isOS:true,  base:2.0, tier:9.4, set:'Marquee Set' },
-      { id:'p07', name:'Shubman Gill',       role:'Batter',      isOS:false, base:2.0, tier:9.1, set:'Marquee Set' },
-      { id:'p08', name:'Pat Cummins',        role:'Fast Bowler', isOS:true,  base:2.0, tier:9.2, set:'Marquee Set' },
-      { id:'p09', name:'Rishabh Pant',       role:'WK',          isOS:false, base:2.0, tier:9.1, set:'Marquee Set' },
-      { id:'p10', name:'Jos Buttler',        role:'WK',          isOS:true,  base:2.0, tier:9.3, set:'Marquee Set' },
-      // Batters Set (12)
-      { id:'p11', name:'Shreyas Iyer',       role:'Batter',      isOS:false, base:2.0, tier:9.0, set:'Batters' },
-      { id:'p12', name:'Yashasvi Jaiswal',   role:'Batter',      isOS:false, base:2.0, tier:9.1, set:'Batters' },
-      { id:'p13', name:'Ruturaj Gaikwad',    role:'Batter',      isOS:false, base:2.0, tier:8.7, set:'Batters' },
-      { id:'p14', name:'Sai Sudharsan',      role:'Batter',      isOS:false, base:1.5, tier:8.8, set:'Batters' },
-      { id:'p15', name:'Tilak Varma',        role:'Batter',      isOS:false, base:1.5, tier:8.9, set:'Batters' },
-      { id:'p16', name:'Rinku Singh',        role:'Batter',      isOS:false, base:1.5, tier:8.8, set:'Batters' },
-      { id:'p17', name:'Abhishek Sharma',    role:'All-Rounder', isOS:false, base:1.5, tier:8.9, set:'Batters' },
-      { id:'p18', name:'Rohit Sharma',       role:'Batter',      isOS:false, base:2.0, tier:8.6, set:'Batters' },
-      { id:'p19', name:'David Miller',       role:'Batter',      isOS:true,  base:1.5, tier:8.2, set:'Batters' },
-      { id:'p20', name:'Shimron Hetmyer',    role:'Batter',      isOS:true,  base:1.5, tier:8.0, set:'Batters' },
-      { id:'p21', name:'Rajat Patidar',      role:'Batter',      isOS:false, base:1.0, tier:8.2, set:'Batters' },
-      { id:'p22', name:'Priyansh Arya',      role:'Batter',      isOS:false, base:0.5, tier:7.6, set:'Batters' },
-      // Wicketkeepers Set (10)
-      { id:'p23', name:'Sanju Samson',       role:'WK',          isOS:false, base:2.0, tier:9.0, set:'Wicketkeepers' },
-      { id:'p24', name:'Heinrich Klaasen',   role:'WK',          isOS:true,  base:2.0, tier:9.4, set:'Wicketkeepers' },
-      { id:'p25', name:'Nicholas Pooran',    role:'WK',          isOS:true,  base:2.0, tier:9.2, set:'Wicketkeepers' },
-      { id:'p26', name:'KL Rahul',           role:'WK',          isOS:false, base:2.0, tier:8.9, set:'Wicketkeepers' },
-      { id:'p27', name:'Phil Salt',          role:'WK',          isOS:true,  base:2.0, tier:8.8, set:'Wicketkeepers' },
-      { id:'p28', name:'Josh Inglis',        role:'WK',          isOS:true,  base:1.5, tier:8.3, set:'Wicketkeepers' },
-      { id:'p29', name:'Prabhsimran Singh',  role:'WK',          isOS:false, base:1.0, tier:8.1, set:'Wicketkeepers' },
-      { id:'p30', name:'Ishan Kishan',       role:'WK',          isOS:false, base:1.5, tier:8.4, set:'Wicketkeepers' },
-      { id:'p31', name:'Dhruv Jurel',        role:'WK',          isOS:false, base:1.0, tier:7.9, set:'Wicketkeepers' },
-      { id:'p32', name:'Jitesh Sharma',      role:'WK',          isOS:false, base:1.0, tier:7.6, set:'Wicketkeepers' },
-      // All-Rounders Set (12)
-      { id:'p33', name:'Ravindra Jadeja',    role:'All-Rounder', isOS:false, base:2.0, tier:9.0, set:'All-Rounders' },
-      { id:'p34', name:'Axar Patel',         role:'All-Rounder', isOS:false, base:2.0, tier:9.1, set:'All-Rounders' },
-      { id:'p35', name:'Sunil Narine',       role:'All-Rounder', isOS:true,  base:2.0, tier:9.3, set:'All-Rounders' },
-      { id:'p36', name:'Andre Russell',      role:'All-Rounder', isOS:true,  base:2.0, tier:8.9, set:'All-Rounders' },
-      { id:'p37', name:'Sam Curran',         role:'All-Rounder', isOS:true,  base:1.5, tier:8.4, set:'All-Rounders' },
-      { id:'p38', name:'Cameron Green',      role:'All-Rounder', isOS:true,  base:2.0, tier:8.8, set:'All-Rounders' },
-      { id:'p39', name:'Washington Sundar',  role:'All-Rounder', isOS:false, base:1.0, tier:8.3, set:'All-Rounders' },
-      { id:'p40', name:'Shivam Dube',        role:'All-Rounder', isOS:false, base:1.5, tier:8.5, set:'All-Rounders' },
-      { id:'p41', name:'Nitish Reddy',       role:'All-Rounder', isOS:false, base:1.0, tier:8.4, set:'All-Rounders' },
-      { id:'p42', name:'Marcus Stoinis',     role:'All-Rounder', isOS:true,  base:1.5, tier:8.2, set:'All-Rounders' },
-      { id:'p43', name:'Cooper Connolly',    role:'All-Rounder', isOS:true,  base:1.0, tier:8.3, set:'All-Rounders' },
-      { id:'p44', name:'Venkatesh Iyer',     role:'All-Rounder', isOS:false, base:1.5, tier:8.2, set:'All-Rounders' },
-      // Bowlers Set (16)
-      { id:'p45', name:'Arshdeep Singh',     role:'Fast Bowler', isOS:false, base:2.0, tier:9.0, set:'Bowlers' },
-      { id:'p46', name:'Mohammed Shami',     role:'Fast Bowler', isOS:false, base:2.0, tier:8.9, set:'Bowlers' },
-      { id:'p47', name:'Mohammed Siraj',     role:'Fast Bowler', isOS:false, base:2.0, tier:8.7, set:'Bowlers' },
-      { id:'p48', name:'Kuldeep Yadav',      role:'Spinner',     isOS:false, base:2.0, tier:9.1, set:'Bowlers' },
-      { id:'p49', name:'Yuzvendra Chahal',   role:'Spinner',     isOS:false, base:2.0, tier:8.9, set:'Bowlers' },
-      { id:'p50', name:'Mitchell Starc',     role:'Fast Bowler', isOS:true,  base:2.0, tier:8.8, set:'Bowlers' },
-      { id:'p51', name:'Trent Boult',        role:'Fast Bowler', isOS:true,  base:2.0, tier:8.9, set:'Bowlers' },
-      { id:'p52', name:'Varun Chakravarthy', role:'Spinner',     isOS:false, base:1.5, tier:9.0, set:'Bowlers' },
-      { id:'p53', name:'Ravi Bishnoi',       role:'Spinner',     isOS:false, base:1.5, tier:8.4, set:'Bowlers' },
-      { id:'p54', name:'Matheesha Pathirana',role:'Fast Bowler', isOS:true,  base:2.0, tier:8.7, set:'Bowlers' },
-      { id:'p55', name:'Josh Hazlewood',     role:'Fast Bowler', isOS:true,  base:2.0, tier:8.8, set:'Bowlers' },
-      { id:'p56', name:'Kagiso Rabada',      role:'Fast Bowler', isOS:true,  base:2.0, tier:8.6, set:'Bowlers' },
-      { id:'p57', name:'Mayank Yadav',       role:'Fast Bowler', isOS:false, base:1.0, tier:8.1, set:'Bowlers' },
-      { id:'p58', name:'Khaleel Ahmed',      role:'Fast Bowler', isOS:false, base:1.0, tier:7.9, set:'Bowlers' },
-      { id:'p59', name:'Lungi Ngidi',        role:'Fast Bowler', isOS:true,  base:1.0, tier:7.8, set:'Bowlers' },
-      { id:'p60', name:'Noor Ahmad',         role:'Spinner',     isOS:true,  base:1.5, tier:8.5, set:'Bowlers' },
-    ];
+    let PLAYER_POOL = [];
+    const BASE_RATINGS = { 'Virat Kohli': 9.6, 'Jasprit Bumrah': 9.8, 'Suryakumar Yadav': 9.5, 'Hardik Pandya': 9.3, 'Rashid Khan': 9.5, 'Travis Head': 9.4, 'Shubman Gill': 9.1, 'Pat Cummins': 9.2, 'Rishabh Pant': 9.1, 'Jos Buttler': 9.3, 'Shreyas Iyer': 9.0, 'Yashasvi Jaiswal': 9.1, 'Ruturaj Gaikwad': 8.7, 'Sai Sudharsan': 8.8, 'Tilak Varma': 8.9, 'Rinku Singh': 8.8, 'Abhishek Sharma': 8.9, 'Rohit Sharma': 8.6, 'David Miller': 8.2, 'Shimron Hetmyer': 8.0, 'Rajat Patidar': 8.2, 'Priyansh Arya': 7.6, 'Sanju Samson': 9.0, 'Heinrich Klaasen': 9.4, 'Nicholas Pooran': 9.2, 'KL Rahul': 8.9, 'Phil Salt': 8.8, 'Josh Inglis': 8.3, 'Prabhsimran Singh': 8.1, 'Ishan Kishan': 8.4, 'Dhruv Jurel': 7.9, 'Jitesh Sharma': 7.6, 'Ravindra Jadeja': 9.0, 'Axar Patel': 9.1, 'Sunil Narine': 9.3, 'Andre Russell': 8.9, 'Sam Curran': 8.4, 'Cameron Green': 8.8, 'Washington Sundar': 8.3, 'Shivam Dube': 8.5, 'Nitish Reddy': 8.4, 'Marcus Stoinis': 8.2, 'Cooper Connolly': 8.3, 'Venkatesh Iyer': 8.2, 'Arshdeep Singh': 9.0, 'Mohammed Shami': 8.9, 'Mohammed Siraj': 8.7, 'Kuldeep Yadav': 9.1, 'Yuzvendra Chahal': 8.9, 'Mitchell Starc': 8.8, 'Trent Boult': 8.9, 'Varun Chakravarthy': 9.0, 'Ravi Bishnoi': 8.4, 'Matheesha Pathirana': 8.7, 'Josh Hazlewood': 8.8, 'Kagiso Rabada': 8.6, 'Mayank Yadav': 8.1, 'Khaleel Ahmed': 7.9, 'Lungi Ngidi': 7.8, 'Noor Ahmad': 8.5 };
 
     // =========================================================================
     // 2. FIREBASE SETUP (Graceful Fallback to Local Mode if unavailable)
     // =========================================================================
-    const STAR_POOL = PLAYER_POOL;
     // IPL 2027 shortlist (282). Ratings are estimates from base price.
     const RATING = { 30: 6.8, 40: 7, 50: 7.2, 75: 7.6, 100: 7.9, 125: 8.1, 150: 8.3, 200: 8.7 };
     const DEFAULT_POOL = `BA1|Bevon Jacobs*=200,Daryl Mitchell*=200,Jake Fraser-McGurk*=200,Karun Nair=75,Pathum Nissanka*=75,Shimron Hetmyer*=200,Sineth Jayawardena*=75
@@ -608,7 +560,7 @@ UAL9|Ankit Dabas,Irfan ul-Haq,Jitender Pal,Jonty Sidhu,Pavan Shankar,Rohan Rana,
       const role = { BA: 'Batter', AL: 'All-Rounder', WK: 'WK', FA: 'Fast Bowler', SP: 'Spinner' }[k];
       return names.split(',').map(e => {
         const [raw, lakh = 30] = e.split('='), name = raw.replace('*', '');
-        return { name, role, isOS: raw.endsWith('*'), base: lakh / 100, tier: STAR_POOL.find(p => p.name === name)?.tier || RATING[lakh], set };
+        return { name, role, isOS: raw.endsWith('*'), base: lakh / 100, tier: BASE_RATINGS[name] || RATING[lakh], set };
       });
     }).map((p, i) => ({ id: 'a' + i, ...p }));
     const EXTRA_POOL = `Marquee Set 1|200|Travis Head*,Shreyas Iyer,Aiden Markram*,Cameron Green*,David Miller*,Rinku Singh,Rohit Sharma,Ruturaj Gaikwad,Shubman Gill,Suryakumar Yadav,Tim David*,Virat Kohli,Yashasvi Jaiswal;Finn Allen*,Heinrich Klaasen*,Ishan Kishan,Jos Buttler*,Josh Inglis*,KL Rahul,Nicholas Pooran*,Phil Salt*,Rishabh Pant,Sanju Samson,Tom Banton*;Ravindra Jadeja,Axar Patel,Cooper Connolly*,Hardik Pandya,Jason Holder*,Liam Livingstone*,Marco Jansen*,Marcus Stoinis*,Mitchell Marsh*,Sam Curran*,Shivam Dube,Sunil Narine*,Venkatesh Iyer,Will Jacks*;Mitchell Starc*,Trent Boult*,Matheesha Pathirana*,Akeal Hosein*~,Arshdeep Singh,Bhuvneshwar Kumar,Jacob Duffy*,Jasprit Bumrah,Jofra Archer*,Josh Hazlewood*,Kagiso Rabada*,Kuldeep Yadav~,Kyle Jamieson*,Lungi Ngidi*,Mohammed Shami,Mohammed Siraj,Pat Cummins*,Rashid Khan*~,Ravi Bishnoi~,Varun Chakravarthy~,Yuzvendra Chahal~
@@ -620,7 +572,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       const [set, lakh, groups] = line.split('|');
       return groups.split(';').flatMap((g, k) => g.split(',').filter(Boolean).map(raw => {
         const name = raw.replace(/[*~]/g, '');
-        return { name, role: ['Batter', 'WK', 'All-Rounder', raw.includes('~') ? 'Spinner' : 'Fast Bowler'][k], isOS: raw.includes('*'), base: lakh / 100, tier: STAR_POOL.find(p => p.name === name)?.tier || RATING[lakh], set };
+        return { name, role: ['Batter', 'WK', 'All-Rounder', raw.includes('~') ? 'Spinner' : 'Fast Bowler'][k], isOS: raw.includes('*'), base: lakh / 100, tier: BASE_RATINGS[name] || RATING[lakh], set };
       }));
     }).map((p, i) => ({ id: 'm' + i, ...p }));
     DEFAULT_POOL.unshift(...EXTRA_POOL);
@@ -1342,7 +1294,6 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       skipBtn.classList.toggle('hidden', !/^(Legends|Marquee)/.test(PLAYER_POOL[roomData.currentIndex].set));
       document.getElementById('timerValue').classList.toggle('urgent', !roomData.paused && timeLeft() <= 3000);
     }
-    setInterval(() => { squadHelper(); animate(); shareButton(); }, 200);
 
     // result card picture for WhatsApp
     window.shareCard = async () => {
@@ -1378,7 +1329,6 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       body.dataset.team = myTeamCode;
       ['--team', '--on-team', '--team-text'].forEach((name, i) => body.style.setProperty(name, theme[i]));
     }
-    setInterval(applyTheme, 250);
 
     // countdown beeps and outbid alert
     let audio = null, muted = false, lastTick = '', lastLead = null, leadLot = '';
@@ -1418,7 +1368,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       if (sec > 3) tone(880);
       else for (let i = 0; i < (sec === 1 ? 4 : 2); i++) tone(sec === 1 ? 1760 : 1320, i * (sec === 1 ? 0.18 : 0.35));
     }
-    setInterval(alerts, 100);
+    setInterval(() => { applyTheme(); squadHelper(); animate(); shareButton(); alerts(); }, 150);
 
     function timeLeft() {
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
@@ -1605,7 +1555,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       Object.values(roomData.teams).forEach(t => t.squad.forEach(x => sold[x.id] = { ...x, team: t.code }));
       const tabs = {
         Upcoming: PLAYER_POOL.filter((p, i) => i >= at && !sold[p.id]),
-        Sold: PLAYER_POOL.filter(p => sold[p.id] && !sold[p.id].retained),
+        Sold: PLAYER_POOL.filter(p => sold[p.id]),
         Unsold: PLAYER_POOL.filter((p, i) => i < at && !sold[p.id]),
         Leaderboard: Object.values(roomData.teams).filter(t => t.squad.length).map(t => ({ t, score: evaluateTeamSmart(t).overall })).sort((x, y) => y.score - x.score)
       };
@@ -1702,7 +1652,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
 
     window.hostNextPlayer = async () => {
       if (!isHost()) return;
-      await hostMarkUnsold();
+      await window.hostMarkUnsold();
     };
 
     window.hostTogglePause = async () => {
@@ -1786,7 +1736,6 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       const custom = own.length === 11 && own.filter(p => p.isOS).length <= 4;
       if (custom) xi.splice(0, xi.length, ...own);
       const osInXI = osCount();
-      const order = ['Batter', 'WK', 'All-Rounder', 'Spinner', 'Fast Bowler'];
       // 5 named substitutes; with 4 overseas in the XI the Impact Player must be Indian
       const bench = sorted.filter(p => !xi.includes(p));
       const first = bench.find(p => osInXI < 4 || !p.isOS);
