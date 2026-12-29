@@ -1107,7 +1107,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       if (bidding) document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       reasonEl.textContent = disabledReason;
       if (disabledReason) document.getElementById('btnBidLabel').textContent = disabledReason;
-      document.getElementById('btnFinish').classList.toggle('hidden', Boolean(unsubscribeRoom));
+      document.getElementById('btnFinish').classList.toggle('hidden', !Object.values(roomData.teams || {}).some(t => t.ownerId.startsWith('bot_')));
       reasonEl.classList.toggle('hidden', !disabledReason);
 
       // Host Controls
@@ -1213,19 +1213,29 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       btn.onclick = () => { patchRoom({ hostId: currentUser.uid }); btn.remove(); };
       document.body.append(btn);
     }, 8000);
-    // solo only: let the bots finish bidding at once, then sell
+    // Let the host fast-forward a lot when the room contains AI teams.
     window.finishPlayer = async () => {
-      if (unsubscribeRoom || !isHost() || roomData.status !== 'auction' || roomData.paused) return;
-      const index = roomData.currentIndex, p = PLAYER_POOL[index], lot = roomData.code + ':' + index;
+      if (!isHost() || roomData.status !== 'auction' || roomData.paused) return;
+      const index = roomData.currentIndex;
+      const lot = roomData.code + ':' + index;
       if (lot !== botLot) { botLot = lot; botLimits = {}; }
-      for (let i = 0; i < 300; i++) {
-        const price = priceNow(roomData, p);
-        const keen = Object.values(roomData.teams).filter(t => t.ownerId.startsWith('bot_') && t.code !== roomData.highestBidderTeam && !blockReason(t, p, price) && price <= (botLimits[t.code] ??= botLimit(t, p)));
-        if (!keen.length) break;
-        const t = keen[Math.floor(Math.random() * keen.length)];
-        await bidFor(t.code, t.ownerName);
+      botBusy = true;
+      try {
+        for (let i = 0; i < 30; i++) {
+          const p = PLAYER_POOL[index];
+          const price = priceNow(roomData, p);
+          const keen = Object.values(roomData.teams).filter(t =>
+            t.ownerId.startsWith('bot_') && t.code !== roomData.highestBidderTeam &&
+            !blockReason(t, p, price) && price <= (botLimits[t.code] ??= botLimit(t, p))
+          );
+          if (!keen.length) break;
+          const t = keen[Math.floor(Math.random() * keen.length)];
+          await bidFor(t.code, t.ownerName);
+        }
+        await settle(index, roomData.highestBidderTeam ? 'sold' : 'unsold');
+      } finally {
+        botBusy = false;
       }
-      await settle(index, 'sold');
     };
     const finish = document.createElement('button');
     finish.id = 'btnFinish'; finish.textContent = 'Fast forward: finish this player'; finish.onclick = () => window.finishPlayer();
@@ -1371,10 +1381,15 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     setInterval(() => { applyTheme(); squadHelper(); animate(); shareButton(); alerts(); }, 150);
 
     function timeLeft() {
-      const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
+      if (!roomData) return 0;
+      // Use the persisted room deadline on every device for a shared countdown.
+      const sharedDeadline = Number(roomData.timerEndsAt || 0);
+      if (sharedDeadline > 0) return sharedDeadline - Date.now();
+      // Backward-compatible fallback for older room documents.
+      const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerDuration}`;
       if (key !== clockKey) {
-        extra = lastLot >= 0 && lastLot !== roomData.currentIndex ? 1400 : 0; lastLot = roomData.currentIndex;
-        clockKey = key; deadline = Date.now() + (roomData.timerDuration || 6) * 1000 + extra;
+        clockKey = key;
+        deadline = Date.now() + (roomData.timerDuration || 6) * 1000;
       }
       return deadline - Date.now();
     }
@@ -1386,6 +1401,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         const valEl = document.getElementById('timerValue');
         const boxEl = document.getElementById('timerBox');
         if (roomData.paused) {
+          valEl.textContent = Math.max(0, Math.ceil(Number(roomData.pausedRemainingMs || 0) / 1000));
           boxEl.classList.remove('timer-urgent', 'border-red-500');
           return;
         }
@@ -1505,10 +1521,17 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       return Math.min(v, t.purse - reserve, t.purse * 0.22);
     }
     function runBots() {
+      if (!roomData || roomData.status !== 'auction' || roomData.paused || botBusy) return;
       const lot = roomData.code + ':' + roomData.currentIndex, now = Date.now();
-      if (lot !== botLot) { botLot = lot; botLimits = {}; botWait = now + 900; }
+      if (lot !== botLot) {
+        botLot = lot; botLimits = {}; botWait = now + (unsubscribeRoom ? 900 : 250);
+        botSeen = roomData.currentBid;
+      }
       const p = PLAYER_POOL[roomData.currentIndex], price = priceNow(roomData, p);
-      if (roomData.currentBid !== botSeen) { botSeen = roomData.currentBid; botWait = now + (unsubscribeRoom ? 900 + Math.random() * 1100 : 400 + Math.random() * 500); }
+      if (roomData.currentBid !== botSeen) {
+        botSeen = roomData.currentBid;
+        botWait = now + (unsubscribeRoom ? 350 + Math.random() * 450 : 180 + Math.random() * 220);
+      }
       const keen = Object.values(roomData.teams).filter(t => {
         if (!t.ownerId.startsWith('bot_') || t.code === roomData.highestBidderTeam || blockReason(t, p, price)) return false;
         botLimits[t.code] ??= botLimit(t, p);
@@ -1516,9 +1539,8 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       });
       if (!keen.length || now < botWait) return;
       const t = keen[Math.floor(Math.random() * keen.length)];
-            if (botBusy) return;
       botBusy = true;
-      bidFor(t.code, t.ownerName).finally(() => botBusy = false);
+      Promise.resolve(bidFor(t.code, t.ownerName)).finally(() => { botBusy = false; });
     }
 
     // ---- Retention and player list (lobby) ----
@@ -1658,9 +1680,14 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     window.hostTogglePause = async () => {
       if (!isHost()) return;
       const nextPaused = !roomData.paused;
+      const now = Date.now();
+      const remaining = nextPaused
+        ? Math.max(0, Number(roomData.timerEndsAt || now) - now)
+        : Math.max(0, Number(roomData.pausedRemainingMs ?? ((roomData.timerDuration || 6) * 1000)));
       await patchRoom({
         paused: nextPaused,
-        timerEndsAt: Date.now() + (roomData.timerDuration || 6) * 1000
+        pausedRemainingMs: nextPaused ? remaining : null,
+        timerEndsAt: now + remaining
       });
     };
 
