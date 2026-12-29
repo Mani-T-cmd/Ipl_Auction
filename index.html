@@ -100,6 +100,81 @@
       #timerBox { padding: 8px; min-width: 88px; }
       #timerValue { font-size: 2.6rem; }
     }
+
+    /* ---- visual polish pass: calmer spacing, clearer hierarchy ---- */
+    :root { --ui-gap: clamp(1rem, 2.2vw, 1.5rem); }
+    main { padding-bottom: max(2.5rem, env(safe-area-inset-bottom)); }
+    #view-landing, #view-lobby, #view-auction, #view-results { scroll-margin-top: 5rem; }
+    #view-lobby, #view-results { gap: 1.25rem; }
+    #view-auction > .grid { gap: 1.25rem; }
+    #view-auction .lg\\:col-span-8 { min-width: 0; }
+    #view-auction aside { position: relative; }
+    #view-auction aside > div:first-child { padding-bottom: .35rem; }
+    .bg-surface { border-color: rgba(100,116,139,.20) !important; }
+    .bg-surface, .bg-canvas { min-width: 0; }
+    #view-landing .bg-surface, #view-lobby .bg-surface,
+    #view-results > .bg-surface { padding: clamp(1rem, 2.5vw, 1.5rem); }
+    #view-auction .bg-surface { box-shadow: 0 12px 30px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.045); }
+    #view-auction .relative.overflow-hidden.bg-surface { padding: clamp(1rem, 3vw, 1.8rem); }
+    #view-auction .relative.overflow-hidden.bg-surface > .mt-6 { margin-top: 1.4rem; }
+    #view-auction .relative.overflow-hidden.bg-surface > .mt-5 { margin-top: 1.15rem; }
+    #playerName { max-width: 100%; overflow-wrap: anywhere; line-height: .98; }
+    #timerBox { box-shadow: 0 0 28px color-mix(in srgb, var(--team, #f59e0b) 13%, transparent); }
+    #btnPlaceBid { min-height: 60px; letter-spacing: .015em; }
+    #btnPlaceBid:focus-visible { outline-offset: 4px; }
+    #activityFeed > div { padding: .55rem .65rem; border-radius: .65rem; background: rgba(2,6,23,.28); }
+    #auctionTeamsSidebar > div { padding: .7rem .75rem; border-radius: .85rem; }
+    #landingFranchiseGrid { gap: .55rem; }
+    #landingFranchiseGrid > button { min-height: 3.6rem; border-radius: .9rem; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+    #landingFranchiseGrid > button:hover { transform: translateY(-2px); }
+    #lobbyTeamsList > div { padding: .8rem; border-radius: .9rem; }
+    #results-board { gap: 1rem; }
+    #results-board > div { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+    #results-board > div:hover { border-color: rgba(148,163,184,.34); box-shadow: 0 14px 34px rgba(0,0,0,.22); }
+    #results-board .bar-fill { transform-origin: left center; }
+    button, input, select { -webkit-tap-highlight-color: transparent; }
+    button:disabled { cursor: not-allowed; }
+    .modal-backdrop { animation: backdropIn .2s ease-out; }
+    @keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    #view-landing > *, #view-lobby > *, #view-results > * { animation: cardIn .32s ease-out both; }
+    #view-landing > *:nth-child(2) { animation-delay: .05s; }
+    @media (min-width: 1024px) {
+      #view-auction aside { position: sticky; top: 5.5rem; }
+    }
+    @media (max-width: 640px) {
+      main { padding-left: .85rem; padding-right: .85rem; padding-top: 1rem; }
+      #view-landing, #view-lobby, #view-auction, #view-results { gap: 1rem; }
+      #view-landing { padding-top: .75rem; }
+      #view-landing > div:first-child { padding-inline: .25rem; }
+      #view-landing h2 { font-size: clamp(1.85rem, 8vw, 2.35rem); line-height: 1.08; }
+      #view-landing .bg-surface { gap: 1.15rem; }
+      #landingFranchiseGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+      #landingFranchiseGrid > button { min-height: 3.25rem; padding: .45rem .15rem; }
+      #view-lobby > .bg-surface:first-child { align-items: stretch; }
+      #view-lobby > .bg-surface:first-child > div:last-child { width: 100%; }
+      #view-lobby > .bg-surface:first-child button { flex: 1 1 auto; justify-content: center; }
+      #view-auction > .grid { gap: 1rem; }
+      #view-auction .relative.overflow-hidden.bg-surface { gap: 1.1rem; }
+      #view-auction .relative.overflow-hidden.bg-surface > div:first-of-type { gap: 1rem; }
+      #playerName { font-size: clamp(2rem, 10vw, 2.8rem); }
+      #timerBox { min-width: 82px; width: 5.4rem; height: 5.4rem; border-width: 3px; }
+      #timerValue { font-size: 2.25rem; }
+      #currentBidValue { font-size: 2.55rem; }
+      #btnPlaceBid { min-height: 58px; padding-inline: .85rem; font-size: 1.05rem; }
+      #hostControlsBar .grid { grid-template-columns: 1fr 1fr; }
+      #hostControlsBar .grid button:last-child { grid-column: 1 / -1; }
+      #view-results > .bg-surface:first-child { align-items: stretch; }
+      #view-results > .bg-surface:first-child > div:last-child { width: 100%; }
+      #view-results > .bg-surface:first-child > div:last-child > button { flex: 1; justify-content: center; }
+      #results-board > div > div:first-child { padding: .9rem; gap: .65rem; }
+      #results-board > div > div:first-child > div:last-child { gap: .55rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #view-landing > *, #view-lobby > *, #view-results > *, .modal-backdrop { animation: none !important; }
+      #results-board > div, #landingFranchiseGrid > button { transition: none !important; }
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
