@@ -68,6 +68,19 @@
     body[data-team] [class*="bg-amber-500/"] { background-color: color-mix(in srgb, var(--team) 14%, transparent) !important; }
     body[data-team] [class*="border-amber-"] { border-color: color-mix(in srgb, var(--team) 60%, transparent) !important; }
     body[data-team] .bg-surface { border-color: color-mix(in srgb, var(--team) 30%, #1e293b); }
+    @keyframes pop { 40% { transform: scale(1.12); } }
+    @keyframes slide { from { opacity: 0; transform: translateX(24px); } }
+    @keyframes urgent { 50% { transform: scale(1.08); color: #f43f5e; } }
+    .pop { animation: pop .35s ease-out; display: inline-block; }
+    .slide { animation: slide .35s ease-out; }
+    .urgent { animation: urgent .5s infinite; display: inline-block; }
+    #btnPlaceBid { min-height: 56px; touch-action: manipulation; }
+    @media (max-width: 640px) {
+      #btnPlaceBid { font-size: 1.05rem; }
+      #setsOverlay, #xiOverlay, #manageOverlay { align-items: flex-end; padding: 0; }
+      #setsOverlay > div, #xiOverlay > div, #manageOverlay > div { border-radius: 20px 20px 0 0; max-height: 90%; animation: rise .3s ease-out; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media (prefers-reduced-motion: reduce) { .pop, .slide, .urgent { animation: none; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
@@ -453,6 +466,7 @@
   });
 </script>
 
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -596,8 +610,8 @@ UAL9|Ankit Dabas,Irfan ul-Haq,Jitender Pal,Jonty Sidhu,Pavan Shankar,Rohan Rana,
         return { name, role, isOS: raw.endsWith('*'), base: lakh / 100, tier: STAR_POOL.find(p => p.name === name)?.tier || RATING[lakh], set };
       });
     }).map((p, i) => ({ id: 'a' + i, ...p }));
-    const EXTRA_POOL = `Marquee Set 1|200|Aiden Markram*,Cameron Green*,David Miller*,Rinku Singh,Rohit Sharma,Ruturaj Gaikwad,Shubman Gill,Suryakumar Yadav,Tim David*,Virat Kohli,Yashasvi Jaiswal;Finn Allen*,Heinrich Klaasen*,Ishan Kishan,Jos Buttler*,Josh Inglis*,KL Rahul,Nicholas Pooran*,Phil Salt*,Rishabh Pant,Sanju Samson,Tom Banton*;Axar Patel,Cooper Connolly*,Hardik Pandya,Jason Holder*,Liam Livingstone*,Marco Jansen*,Marcus Stoinis*,Mitchell Marsh*,Sam Curran*,Shivam Dube,Sunil Narine*,Venkatesh Iyer,Will Jacks*;Akeal Hosein*~,Arshdeep Singh,Bhuvneshwar Kumar,Jacob Duffy*,Jasprit Bumrah,Jofra Archer*,Josh Hazlewood*,Kagiso Rabada*,Kuldeep Yadav~,Kyle Jamieson*,Lungi Ngidi*,Mohammed Shami,Mohammed Siraj,Pat Cummins*,Rashid Khan*~,Ravi Bishnoi~,Varun Chakravarthy~,Yuzvendra Chahal~
-Marquee Set 2|150|;Tim Seifert*;;
+    const EXTRA_POOL = `Marquee Set 1|200|Travis Head*,Shreyas Iyer,Aiden Markram*,Cameron Green*,David Miller*,Rinku Singh,Rohit Sharma,Ruturaj Gaikwad,Shubman Gill,Suryakumar Yadav,Tim David*,Virat Kohli,Yashasvi Jaiswal;Finn Allen*,Heinrich Klaasen*,Ishan Kishan,Jos Buttler*,Josh Inglis*,KL Rahul,Nicholas Pooran*,Phil Salt*,Rishabh Pant,Sanju Samson,Tom Banton*;Ravindra Jadeja,Axar Patel,Cooper Connolly*,Hardik Pandya,Jason Holder*,Liam Livingstone*,Marco Jansen*,Marcus Stoinis*,Mitchell Marsh*,Sam Curran*,Shivam Dube,Sunil Narine*,Venkatesh Iyer,Will Jacks*;Mitchell Starc*,Trent Boult*,Matheesha Pathirana*,Akeal Hosein*~,Arshdeep Singh,Bhuvneshwar Kumar,Jacob Duffy*,Jasprit Bumrah,Jofra Archer*,Josh Hazlewood*,Kagiso Rabada*,Kuldeep Yadav~,Kyle Jamieson*,Lungi Ngidi*,Mohammed Shami,Mohammed Siraj,Pat Cummins*,Rashid Khan*~,Ravi Bishnoi~,Varun Chakravarthy~,Yuzvendra Chahal~
+Marquee Set 2|150|;Tim Seifert*;;Noor Ahmad*~
 Set 1|100|Glenn Phillips*,Rajat Patidar,Rovman Powell*,Sai Sudharsan,Sherfane Rutherford*,Tilak Varma,Tristan Stubbs*;Dhruv Jurel,Quinton de Kock*;Abhishek Sharma,Azmatullah Omarzai*,Ben Dwarshuis*,Krunal Pandya,Mitchell Santner*,Riyan Parag,Romario Shepherd*,Shardul Thakur,Washington Sundar;Harshal Patel,Khaleel Ahmed,Mayank Yadav,Prasidh Krishna,Rahul Chahar~,T Natarajan
 Set 2|75|Dewald Brevis*,Prithvi Shaw,Sarfaraz Khan;Jordan Cox*,Ryan Rickelton*;Brydon Carse*,Corbin Bosch*,Dasun Shanaka*,Jamie Overton*,Rahul Tewatia;Mukesh Kumar,Nandre Burger*,Nathan Ellis*,Nuwan Thushara*,Xavier Bartlett*
 Set 3|50|Devdutt Padikkal,Manish Pandey;Jitesh Sharma;Jack Edwards*,Jayant Yadav,Nitish Kumar Reddy,Shahbaz Ahmed;Harshit Rana,R Sai Kishore~,Sandeep Sharma,Yash Dayal
@@ -609,6 +623,15 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       }));
     }).map((p, i) => ({ id: 'm' + i, ...p }));
     DEFAULT_POOL.unshift(...EXTRA_POOL);
+    // the auction stops after WK1 (the last name is Shai Hope)
+    DEFAULT_POOL.splice(DEFAULT_POOL.findIndex(p => p.name === 'Shai Hope') + 1);
+    const LEGENDS = 'Sachin Tendulkar=9.9,Virender Sehwag=9.5,Chris Gayle*=9.7,Suresh Raina=9.4,David Warner*=9.6,Aaron Finch*=8.6,Rahul Dravid=8.8,Sourav Ganguly=8.8,Gautam Gambhir=9.1,Michael Hussey*=9,Kevin Pietersen*=9.1,Faf du Plessis*=9.1;MS Dhoni=9.8,AB de Villiers*=9.9,Adam Gilchrist*=9.6,Brendon McCullum*=9.2;Yuvraj Singh=9.3,Andre Russell*=9.6,Kieron Pollard*=9.3,Dwayne Bravo*=9.2,Glenn Maxwell*=9.1,Jacques Kallis*=9.4,Shane Watson*=9.4,Irfan Pathan=8.7;Lasith Malinga*=9.8,Dale Steyn*=9.4,Brett Lee*=9,Zaheer Khan=9;Muttiah Muralitharan*=9.3,Harbhajan Singh=9,Shane Warne*=9.5,Amit Mishra=8.6';
+    DEFAULT_POOL.unshift(...LEGENDS.split(';').flatMap((group, k) => group.split(',').map(entry => {
+      const [raw, tier] = entry.split('=');
+      return { name: raw.replace('*', ''), role: ['Batter', 'WK', 'All-Rounder', 'Fast Bowler', 'Spinner'][k], isOS: raw.endsWith('*'), base: 2, tier: Number(tier), set: 'Legends' };
+    })).map((p, i) => ({ id: 'l' + i, ...p })));
+    'Jofra Archer=9.2,Aiden Markram=8.8,Cameron Green=9,Cooper Connolly=8.3,Jacob Duffy=8.5,Jason Holder=8.5,Josh Inglis=8.6,Kyle Jamieson=8.3,Lungi Ngidi=8.5,Tom Banton=8.2,Venkatesh Iyer=8.4,Will Jacks=8.6,Tim David=8.9,Phil Salt=9.2,Finn Allen=8.7,Vaibhav Sooryavanshi=9,Priyansh Arya=8.6,Prabhsimran Singh=8.5,Ayush Mhatre=8.2,Angkrish Raghuvanshi=8.1,Naman Dhir=8,Digvesh Rathi=8,Anshul Kamboj=8,Urvil Patel=7.8,Ayush Badoni=8.1,Abdul Samad=7.9,Shashank Singh=8.4,Suyash Sharma=8,Vaibhav Arora=8,Rasikh Salam Dar=7.9,Prince Yadav=8,Sai Sudharsan=9.2,Tilak Varma=9.1,Rajat Patidar=8.8,Dhruv Jurel=8.5,Prasidh Krishna=8.8,Harshit Rana=8.4,Devdutt Padikkal=8.3,Jitesh Sharma=8.3,Nitish Kumar Reddy=8.4,Dewald Brevis=8.5,Harshal Patel=8.5,Mitchell Santner=8.8,Krunal Pandya=8.4,Azmatullah Omarzai=8.5,Ben Stokes=9,Rachin Ravindra=8.6,Wanindu Hasaranga=8.6,Matheesha Pathirana=8.9,Trent Boult=9.2,Mitchell Starc=9.3,Travis Head=9.4,Shreyas Iyer=9.3,Noor Ahmad=8.9,Ravindra Jadeja=9.3'
+      .split(',').forEach(entry => { const [name, tier] = entry.split('='); DEFAULT_POOL.filter(p => p.name === name && p.set !== 'Legends').forEach(p => p.tier = Number(tier)); });
     PLAYER_POOL = DEFAULT_POOL;
     
     let db = null;
@@ -1257,9 +1280,66 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     document.getElementById('hostControlsBar').append(finish);
 
     // colours for the chosen franchise: [main, text on main, readable text on dark]
-    const THEMES = { CSK: ['#FACC15', '#111827', '#FDE047'], MI: ['#1D6FE0', '#FFFFFF', '#60A5FA'], RCB: ['#D5152F', '#FFFFFF', '#FB7185'],
-      KKR: ['#6D3FC0', '#FFFFFF', '#C4A1FF'], SRH: ['#F97316', '#111827', '#FB923C'], RR: ['#DB2777', '#FFFFFF', '#F472B6'],
-      DC: ['#2F55D4', '#FFFFFF', '#93B4FF'], PBKS: ['#DC2626', '#FFFFFF', '#F87171'], LSG: ['#0EA5E9', '#111827', '#7DD3FC'], GT: ['#C9A75D', '#111827', '#E3C985'] };
+    const THEMES = { CSK: ['#F9CD05', '#111827', '#F9CD05'], MI: ['#004BA0', '#FFFFFF', '#5B9BE8'], RCB: ['#D1171B', '#FFFFFF', '#F4686B'],
+      KKR: ['#3A225D', '#F2D675', '#B79CE8'], SRH: ['#F26522', '#111827', '#FF8A4C'], RR: ['#EA1A85', '#FFFFFF', '#F76BB3'],
+      DC: ['#17479E', '#FFFFFF', '#7FA8F0'], PBKS: ['#DD1F2D', '#FFFFFF', '#F76C76'], LSG: ['#0057A8', '#FFFFFF', '#56B4F0'], GT: ['#1B2A4A', '#D9C27E', '#D9C27E'] };
+    FRANCHISES.forEach(f => f.color = THEMES[f.code][2]);
+    // squad helper under the bid button
+    let helperText = '', shown = {};
+    function squadHelper() {
+      const team = roomData?.status === 'auction' && roomData.teams[myTeamCode];
+      let box = document.getElementById('squadHelper');
+      if (!team) return box?.remove();
+      if (!box) {
+        box = document.createElement('div'); box.id = 'squadHelper'; box.className = 'mt-3 text-xs text-slate-300';
+        document.getElementById('bidDisabledReason').after(box); helperText = '';
+      }
+      const count = (...roles) => team.squad.filter(p => roles.includes(p.role)).length, size = team.squad.length;
+      // keep 30L aside for each place still needed to reach 18 after this buy
+      const safe = Math.max(0, team.purse - Math.max(0, 17 - size) * 0.3);
+      const chip = (label, have, want) => `<span class="px-2 py-1 rounded-lg border ${have >= want ? 'border-emerald-500/40 text-emerald-300' : 'border-hairline'}">${label} ${have}/${want}</span>`;
+      const html = `<div class="flex flex-wrap gap-1.5">${chip('Squad', size, 18)}${chip('Batters', count('Batter'), 5)}${chip('Keepers', count('WK'), 2)}${chip('All-rounders', count('All-Rounder'), 3)}${chip('Bowlers', count('Fast Bowler', 'Spinner'), 6)}<span class="px-2 py-1 rounded-lg border border-hairline">Overseas ${team.squad.filter(p => p.isOS).length}/8</span></div><p class="mt-2">Safe maximum for this player: <b class="text-white">${fmtCr(safe)}</b></p>`;
+      if (html !== helperText) box.innerHTML = helperText = html;
+    }
+    // small animations when the player or bid changes
+    function animate() {
+      if (roomData?.status !== 'auction') return;
+      [['currentBidValue', 'pop'], ['playerName', 'slide']].forEach(([id, name]) => {
+        const el = document.getElementById(id);
+        if (shown[id] === el.textContent) return;
+        shown[id] = el.textContent; el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
+      });
+      document.getElementById('timerValue').classList.toggle('urgent', !roomData.paused && timeLeft() <= 3000);
+    }
+    setInterval(() => { squadHelper(); animate(); shareButton(); }, 200);
+
+    // result card picture for WhatsApp
+    window.shareCard = async () => {
+      const ranked = Object.values(roomData.teams).filter(t => t.squad.length).map(t => ({ t, e: evaluateTeamSmart(t) })).sort((a, b) => b.e.overall - a.e.overall);
+      const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 180 + ranked.length * 310;
+      const c = canvas.getContext('2d');
+      const write = (text, x, y, size, color) => { c.font = `bold ${size}px sans-serif`; c.fillStyle = color; c.fillText(text, x, y, 1000); };
+      c.fillStyle = '#080c16'; c.fillRect(0, 0, canvas.width, canvas.height);
+      write('IPL Auction Results', 40, 100, 56, '#ffffff');
+      ranked.forEach(({ t, e }, i) => {
+        const y = 150 + i * 310, [main, onMain] = THEMES[t.code];
+        c.fillStyle = main; c.fillRect(40, y, 1000, 80);
+        write(`${i + 1}. ${t.code}  ${t.ownerName}`, 60, y + 53, 36, onMain);
+        write(`${e.overall}/10`, 900, y + 53, 36, onMain);
+        e.playingXI.forEach((p, n) => write(`${n + 1}. ${p.name}${p.isOS ? ' (OS)' : ''}`, n < 6 ? 60 : 570, y + 125 + (n % 6) * 30, 24, '#cbd5e1'));
+      });
+      const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+      const file = new File([blob], 'ipl-auction-results.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = file.name; link.click();
+    };
+    function shareButton() {
+      if (roomData?.status !== 'results' || document.getElementById('btnShareCard')) return;
+      const btn = document.createElement('button'); btn.id = 'btnShareCard'; btn.textContent = 'Share result card'; btn.onclick = () => window.shareCard();
+      btn.className = 'w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm';
+      document.getElementById('view-results').prepend(btn);
+    }
+
     function applyTheme() {
       const theme = THEMES[myTeamCode], body = document.body;
       if ((body.dataset.team || '') === (theme ? myTeamCode : '')) return;
@@ -1268,6 +1348,46 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       ['--team', '--on-team', '--team-text'].forEach((name, i) => body.style.setProperty(name, theme[i]));
     }
     setInterval(applyTheme, 250);
+
+    // countdown beeps and outbid alert
+    let audio = null, muted = false, lastTick = '', lastLead = null, leadLot = '';
+    try { muted = localStorage.getItem('iplMuted') === '1'; } catch {}
+    // browsers only allow sound after the person has tapped the page
+    document.addEventListener('pointerdown', () => {
+      try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+    });
+    function tone(freq, delay = 0, length = 0.09) {
+      if (!audio || muted) return;
+      const osc = audio.createOscillator(), gain = audio.createGain(), at = audio.currentTime + delay;
+      osc.type = 'square'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.12, at); gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+      osc.connect(gain).connect(audio.destination); osc.start(at); osc.stop(at + length);
+    }
+    const soundBtn = document.createElement('button');
+    soundBtn.id = 'btnSound';
+    soundBtn.className = 'hidden fixed bottom-3 right-3 z-30 px-3 py-2 rounded-full bg-surface border border-hairline text-xs font-bold text-slate-200';
+    const soundLabel = () => soundBtn.textContent = muted ? 'Sound off' : 'Sound on';
+    soundBtn.onclick = () => { muted = !muted; try { localStorage.setItem('iplMuted', muted ? '1' : '0'); } catch {} soundLabel(); };
+    soundLabel(); document.body.append(soundBtn);
+    function alerts() {
+      const live = roomData?.status === 'auction';
+      soundBtn.classList.toggle('hidden', !live);
+      if (!live) return;
+      const lot = roomData.code + ':' + roomData.currentIndex, lead = roomData.highestBidderTeam;
+      if (lot === leadLot && myTeamCode && lastLead === myTeamCode && lead && lead !== myTeamCode) {
+        navigator.vibrate?.([200, 100, 200]);
+        tone(520, 0, 0.18); tone(330, 0.2, 0.25);
+        showToast(`Outbid by ${lead}!`, 'error');
+      }
+      leadLot = lot; lastLead = lead;
+      if (roomData.paused) return;
+      const sec = Math.ceil(timeLeft() / 1000), tick = lot + ':' + roomData.timerEndsAt + ':' + sec;
+      if (tick === lastTick || sec < 1) return;
+      lastTick = tick;
+      if (sec > 3) tone(880);
+      else for (let i = 0; i < (sec === 1 ? 4 : 2); i++) tone(sec === 1 ? 1760 : 1320, i * (sec === 1 ? 0.18 : 0.35));
+    }
+    setInterval(alerts, 100);
 
     function timeLeft() {
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
@@ -1421,6 +1541,9 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     }
 
     // ---- Retention and player list (lobby) ----
+    window.setLegends = async on => {
+      if (isHost() && roomData.status === 'lobby') await patchRoom({ legends: on });
+    };
     window.setBots = async count => {
       if (!isHost() || roomData.status !== 'lobby') return;
       const teams = Object.fromEntries(Object.entries(roomData.teams).filter(([, t]) => !t.ownerId.startsWith('bot_')));
@@ -1437,9 +1560,10 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     const setTitle = name => name;
     // Sets stay in order; the room's seed shuffles the players inside each set.
     function arrange(seed) {
-      if (!seed) return DEFAULT_POOL;
+      const pool = roomData?.legends === false ? DEFAULT_POOL.filter(p => p.set !== 'Legends') : DEFAULT_POOL;
+      if (!seed) return pool;
       const rank = id => [...(seed + id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-      return [...new Set(DEFAULT_POOL.map(p => p.set))].flatMap(n => DEFAULT_POOL.filter(p => p.set === n).sort((x, y) => rank(x.id) - rank(y.id)));
+      return [...new Set(pool.map(p => p.set))].flatMap(n => pool.filter(p => p.set === n).sort((x, y) => rank(x.id) - rank(y.id)));
     }
     let setsTab = 'Upcoming', setsLot = -1;
     window.pickTab = t => { setsTab = t; renderSets(); };
@@ -1539,8 +1663,9 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       }
       if (!isHost()) { box.innerHTML = ''; return; }
       const all = Object.values(roomData.teams), bots = all.filter(t => t.ownerId.startsWith('bot_')).length;
+      const legendsOn = roomData.legends !== false;
       const max = 10 - (all.length - bots), min = unsubscribeRoom ? 0 : 1;
-      box.innerHTML = `<label class="flex items-center justify-between gap-3">AI bots<select onchange="setBots(this.value)" class="bg-canvas border border-hairline rounded-xl px-3 py-2 font-bold text-white">${Array.from({ length: max - min + 1 }, (_, i) => i + min).map(n => `<option value="${n}" ${n === bots ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`  +
+      box.innerHTML = `<label class="flex items-center gap-2"><input type="checkbox" ${legendsOn ? 'checked' : ''} onchange="setLegends(this.checked)"> Legends set first (${arrange().length} players in total)</label>` + `<label class="flex items-center justify-between gap-3">AI bots<select onchange="setBots(this.value)" class="bg-canvas border border-hairline rounded-xl px-3 py-2 font-bold text-white">${Array.from({ length: max - min + 1 }, (_, i) => i + min).map(n => `<option value="${n}" ${n === bots ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`  +
         '<button class="w-full py-2 rounded-lg border border-hairline" onclick="managePlayers()">Manage players</button>';
     }
 
