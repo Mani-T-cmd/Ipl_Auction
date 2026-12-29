@@ -467,6 +467,7 @@
 </script>
 
 
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -1295,12 +1296,41 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         document.getElementById('bidDisabledReason').after(box); helperText = '';
       }
       const count = (...roles) => team.squad.filter(p => roles.includes(p.role)).length, size = team.squad.length;
-      // keep 30L aside for each place still needed to reach 18 after this buy
-      const safe = Math.max(0, team.purse - Math.max(0, 17 - size) * 0.3);
+      // suggestion from rating, role need and purse; never below the money needed to reach 18
+      const player = PLAYER_POOL[roomData.currentIndex], safe = Math.max(0, team.purse - Math.max(0, 17 - size) * 0.3);
+      const target = { 'Batter': 5, 'WK': 2, 'All-Rounder': 3, 'Fast Bowler': 4, 'Spinner': 2 }[player.role];
+      const value = (player.base + Math.max(0, player.tier - 7) ** 2 * 2.1) * (count(player.role) < target ? 1.15 : 0.7) * (roomData.startingPurse / 120);
+      const suggested = Math.min(Math.max(value, player.base), safe, Math.max(player.base, team.purse * 0.22));
+      const advice = size >= 25 || (player.isOS && team.squad.filter(p => p.isOS).length >= 8) || suggested < player.base ? 'Skip this one' : fmtCr(suggested);
       const chip = (label, have, want) => `<span class="px-2 py-1 rounded-lg border ${have >= want ? 'border-emerald-500/40 text-emerald-300' : 'border-hairline'}">${label} ${have}/${want}</span>`;
-      const html = `<div class="flex flex-wrap gap-1.5">${chip('Squad', size, 18)}${chip('Batters', count('Batter'), 5)}${chip('Keepers', count('WK'), 2)}${chip('All-rounders', count('All-Rounder'), 3)}${chip('Bowlers', count('Fast Bowler', 'Spinner'), 6)}<span class="px-2 py-1 rounded-lg border border-hairline">Overseas ${team.squad.filter(p => p.isOS).length}/8</span></div><p class="mt-2">Safe maximum for this player: <b class="text-white">${fmtCr(safe)}</b></p>`;
+      const html = `<div class="flex flex-wrap gap-1.5">${chip('Squad', size, 18)}${chip('Batters', count('Batter'), 5)}${chip('Keepers', count('WK'), 2)}${chip('All-rounders', count('All-Rounder'), 3)}${chip('Bowlers', count('Fast Bowler', 'Spinner'), 6)}<span class="px-2 py-1 rounded-lg border border-hairline">Overseas ${team.squad.filter(p => p.isOS).length}/8</span></div><p class="mt-2">Suggested maximum for this player: <b class="text-white">${advice}</b></p>`;
       if (html !== helperText) box.innerHTML = helperText = html;
     }
+    // host can skip the rest of a Legends or Marquee set (two taps)
+    const skipBtn = document.createElement('button');
+    skipBtn.id = 'btnSkipSet'; skipBtn.textContent = 'Skip rest of this set';
+    skipBtn.className = 'hidden w-full mt-2 py-2.5 rounded-xl border border-hairline text-xs font-bold text-slate-200';
+    document.getElementById('hostControlsBar').append(skipBtn);
+    let armedSet = '';
+    skipBtn.onclick = async () => {
+      if (!isHost()) return;
+      const set = PLAYER_POOL[roomData.currentIndex].set;
+      if (armedSet !== set) {
+        armedSet = set; skipBtn.textContent = `Tap again to skip ${set}`;
+        setTimeout(() => { armedSet = ''; skipBtn.textContent = 'Skip rest of this set'; }, 4000);
+        return;
+      }
+      armedSet = ''; skipBtn.textContent = 'Skip rest of this set';
+      await apply(d => {
+        if (d.status !== 'auction' || PLAYER_POOL[d.currentIndex].set !== set) return null;
+        let i = d.currentIndex;
+        while (i < PLAYER_POOL.length && PLAYER_POOL[i].set === set) i++;
+        const next = nextIndex(d, i);
+        if (next >= PLAYER_POOL.length) return { status: 'results' };
+        return { currentIndex: next, currentBid: PLAYER_POOL[next].base, highestBidderTeam: null, highestBidderName: null,
+          timerEndsAt: Date.now() + (d.timerDuration || 6) * 1000, feed: log(d, `Host skipped the rest of ${set}`) };
+      });
+    };
     // small animations when the player or bid changes
     function animate() {
       if (roomData?.status !== 'auction') return;
@@ -1309,6 +1339,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         if (shown[id] === el.textContent) return;
         shown[id] = el.textContent; el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
       });
+      skipBtn.classList.toggle('hidden', !/^(Legends|Marquee)/.test(PLAYER_POOL[roomData.currentIndex].set));
       document.getElementById('timerValue').classList.toggle('urgent', !roomData.paused && timeLeft() <= 3000);
     }
     setInterval(() => { squadHelper(); animate(); shareButton(); }, 200);
