@@ -1040,10 +1040,10 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     }
     const soundBtn = document.createElement('button');
     soundBtn.id = 'btnSound';
-    soundBtn.className = 'hidden fixed bottom-3 right-3 z-30 px-3 py-2 rounded-full bg-surface border border-hairline text-xs font-bold text-slate-200';
+    soundBtn.className = 'hidden fixed bottom-3 right-3 px-3 py-2 rounded-full bg-surface border border-hairline text-xs font-bold text-slate-200';
     const soundLabel = () => soundBtn.textContent = muted ? 'Sound off' : 'Sound on';
     soundBtn.onclick = () => { muted = !muted; try { localStorage.setItem('iplMuted', muted ? '1' : '0'); } catch {} soundLabel(); };
-    soundLabel(); document.getElementById('view-auction').prepend(soundBtn); soundBtn.classList.remove('fixed', 'bottom-3', 'right-3'); soundBtn.classList.add('block', 'ml-auto');
+    soundLabel(); document.querySelector('#view-auction .topline').append(soundBtn); soundBtn.classList.remove('fixed', 'bottom-3', 'right-3');
     // haptics (phones that support vibration)
     let buzzOff = false;
     try { buzzOff = localStorage.getItem('iplBuzzOff') === '1'; } catch {}
