@@ -167,6 +167,39 @@
     #soldOverlay:not(.hidden) { position: fixed; inset: 0; z-index: 35; background: radial-gradient(circle, #f0a92e55, #04050df2 70%); }
     #soldStampBox { transform: scale(1.4); }
     @media (prefers-reduced-motion: reduce) { body::before, #playerAvatar { animation: none; } }
+    /* ---- v4.1 fixes from phone screenshots ---- */
+    body, body[data-team] { background: #05060f !important; }
+    body::before { inset: 0 !important; height: auto !important; animation: none !important;
+      background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--team, #3b5bdb) 60%, transparent), transparent 75%),
+        radial-gradient(100% 60% at 50% 110%, color-mix(in srgb, var(--team, #3b5bdb) 35%, transparent), transparent 75%); }
+    body::after { content: ""; position: fixed; inset: 0 -10%; z-index: -1; pointer-events: none; animation: sweep 7s ease-in-out infinite alternate;
+      background: conic-gradient(from 155deg at 12% 0, transparent, rgba(255,255,255,.09), transparent 40deg), conic-gradient(from 165deg at 88% 0, transparent, rgba(255,255,255,.09), transparent 40deg); }
+    body:not([data-view="view-landing"]) #homeNav { display: none; }
+    button.bg-surface, header .bg-surface { padding: .5rem .9rem !important; border-top-width: 1px !important; border-radius: 99px !important; }
+    #btnSound { font-size: .75rem; opacity: .85; }
+    #toast { bottom: auto !important; top: calc(76px + env(safe-area-inset-top, 0px)); white-space: nowrap; }
+    #timerBox { position: relative; width: 104px !important; height: 104px !important; flex: none; }
+    #timerValue { position: absolute !important; inset: 8px; width: auto !important; height: auto !important; display: flex !important; align-items: center; justify-content: center; margin: 0; font-size: 2.4rem !important; }
+    #playerAvatar { width: 104px; height: 104px; font-size: 2.2rem; flex: none; }
+    #playerName { font-size: clamp(1.7rem, 7.5vw, 2.8rem) !important; }
+    #currentBidValue { font-size: clamp(2.4rem, 11vw, 3.8rem) !important; }
+    .hero { padding: 1rem 0 0 !important; } .hero h2 { font-size: clamp(2.4rem, 11vw, 4.6rem) !important; line-height: .95 !important; }
+    .topline { font-size: .9rem; } #auctionSetBadge { display: none; }
+    #btnPlaceBid { min-height: 56px; }
+    #btnBidLabel { font-size: 1.15rem; line-height: 1.2; }
+    #btnPlaceBid:disabled #btnBidLabel { font-size: .9rem; text-transform: none; }
+    #auctionTeamsSidebar > * { flex-basis: 190px; font-size: .85rem; }
+    @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
+    .hero-card { transition: transform .25s ease-out; }
+    @keyframes squash { 40% { transform: scale(1.07, .9); } 70% { transform: scale(.97, 1.04); } }
+    .tile[data-on="true"], #btnSound:active, .play:active { animation: squash .45s ease-out; }
+    #btnPlaceBid { position: relative; overflow: hidden; }
+    #btnPlaceBid.sending { opacity: 1 !important; }
+    #btnPlaceBid.sending::after { content: ""; position: absolute; left: 0; bottom: 0; height: 6px; background: #fff; animation: progress 2s ease-out forwards; }
+    @keyframes progress { from { width: 0; } to { width: 92%; } }
+    @keyframes unroll { from { clip-path: inset(0 100% 0 0 round 12px); } to { clip-path: inset(0 0 0 0 round 12px); } }
+    #pSearch { animation: unroll .45s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .tile, .play, #pSearch, #btnPlaceBid::after { animation: none !important; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
@@ -520,6 +553,18 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         return { name, role: ['Batter', 'WK', 'All-Rounder', raw.includes('~') ? 'Spinner' : 'Fast Bowler'][k], isOS: raw.includes('*'), base: lakh / 100, tier: BASE_RATINGS[name] || RATING[lakh], set };
       }));
     }).map((p, i) => ({ id: 'm' + i, ...p }));
+    // Mini auction pool: the official 3 December list, in its own set order
+    const MINI_POOL = DEFAULT_POOL.map(p => ({ ...p, id: 'o' + p.id }));
+    const RETAINED = `CSK:28.05:Akeal Hosein,Anshul Kamboj,Ayush Mhatre,Dewald Brevis,Gurjapneet Singh,Jack Edwards,Jamie Overton,Kartik Sharma,Liam Livingstone,Mukesh Choudhary,Noor Ahmad,Rahul Chahar,Ramakrishna Ghosh,Ruturaj Gaikwad,Sanju Samson,Sarfaraz Khan,Shivam Dube,Shreyas Gopal,Urvil Patel
+DC:39.5:Ashutosh Sharma,Auqib Nabi,Axar Patel,David Miller,KL Rahul,Kyle Jamieson,Lungi Ngidi,Madhav Tiwari,Mukesh Kumar,Prithvi Shaw,Rishabh Pant,Sameer Rizvi,Tripurana Vijay,Tristan Stubbs,Vipraj Nigam,Zeeshan Ansari
+GT:8.75:Anuj Rawat,Ashok Sharma,Glenn Phillips,Gurnoor Brar,Harshal Patel,Jason Holder,Jayant Yadav,Jos Buttler,Kagiso Rabada,Kumar Kushagra,Manav Suthar,Mohammed Siraj,Arshad Khan,Nishant Sindhu,Prasidh Krishna,R Sai Kishore,Rahul Tewatia,Rashid Khan,Sai Sudharsan,Shubman Gill,Tom Banton,Washington Sundar
+KKR:41.65:Angkrish Raghuvanshi,Anukul Roy,Cameron Green,Finn Allen,Harshit Rana,Kartik Tyagi,Manish Pandey,Prashant Solanki,Ramandeep Singh,Rinku Singh,Rovman Powell,Sarthak Ranjan,Saurabh Dubey,Sunil Narine,Tim Seifert,Vaibhav Arora,Varun Chakravarthy
+LSG:47.45:Abdul Samad,Aiden Markram,Akash Singh,Akshat Raghuwanshi,Arjun Tendulkar,Arshin Kulkarni,Ayush Badoni,Digvesh Rathi,Josh Inglis,Kuldeep Yadav,Mayank Yadav,Mitchell Marsh,Mohsin Khan,Mukul Choudhary,Nicholas Pooran,Prince Yadav,Sam Curran,Shahbaz Ahmed
+MI:32.6:Arshdeep Singh,Ashwani Kumar,Corbin Bosch,Jasprit Bumrah,Mitchell Santner,Naman Dhir,Quinton de Kock,Raghu Sharma,Raj Bawa,Rohit Sharma,Ryan Rickelton,Shardul Thakur,Sherfane Rutherford,Suryakumar Yadav,Tilak Varma,Will Jacks
+PBKS:18.6:Azmatullah Omarzai,Ben Dwarshuis,Cooper Connolly,Hardik Pandya,Harnoor Singh,Harpreet Brar,Marco Jansen,Marcus Stoinis,Musheer Khan,Prabhsimran Singh,Priyansh Arya,Shashank Singh,Shreyas Iyer,Suryansh Shedge,Vishnu Vinod,Vijaykumar Vyshak,Xavier Bartlett,Yash Thakur,Yuzvendra Chahal
+RR:27.05:Aman Rao,Brijesh Sharma,Dasun Shanaka,Dhruv Jurel,Donovan Ferreira,Jofra Archer,Lhuan-dre Pretorius,M Siddharth,Mohammed Shami,Nandre Burger,Ravi Bishnoi,Ravindra Jadeja,Riyan Parag,Sandeep Sharma,Shubham Dubey,Sushant Mishra,Vaibhav Sooryavanshi,Yash Raj Punja,Yashasvi Jaiswal
+RCB:14.15:Abhinandan Singh,Bhuvneshwar Kumar,Devdutt Padikkal,Jacob Duffy,Jitesh Sharma,Jordan Cox,Josh Hazlewood,Kanishk Chouhan,Krunal Pandya,Nuwan Thushara,Phil Salt,Rajat Patidar,Rasikh Salam Dar,Romario Shepherd,Suyash Sharma,Tim David,Venkatesh Iyer,Vicky Ostwal,Virat Kohli,Yash Dayal
+SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,Heinrich Klaasen,Ishan Kishan,Khaleel Ahmed,Krains Fuletra,Nathan Ellis,Nitish Kumar Reddy,Pat Cummins,Praful Hinge,Sakib Hussain,Salil Arora,Shivang Kumar,R Smaran,T Natarajan`;
     DEFAULT_POOL.unshift(...EXTRA_POOL);
     // the auction stops after WK1 (the last name is Shai Hope)
     DEFAULT_POOL.splice(DEFAULT_POOL.findIndex(p => p.name === 'Shai Hope') + 1);
@@ -1017,9 +1062,10 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       if (!isHost()) return;
       const seed = Math.random().toString(36).slice(2);
       PLAYER_POOL = arrange(seed);
-      const i = nextIndex(roomData, 0), first = PLAYER_POOL[i];
+      const teams = roomData.mode === 'mini' ? withRetained(roomData.teams) : roomData.teams;
+      const i = nextIndex({ teams }, 0), first = PLAYER_POOL[i];
       if (!first) return;
-      await patchRoom({ status: 'auction', round2: null, seed, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
+      await patchRoom({ status: 'auction', round2: null, seed, teams, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
         timerEndsAt: Date.now() + (roomData.timerDuration || 6) * 1000, feed: log(roomData, `Auction started! Now on block: ${first.name}`) });
     };
 
@@ -1317,7 +1363,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       const draw = () => {
         const text = o.querySelector('#pSearch').value.trim().toLowerCase(), role = o.querySelector('#pRole').value, nat = o.querySelector('#pNat').value;
         const owner = {};
-        Object.values(roomData?.teams || {}).forEach(t => t.squad.forEach(p => owner[p.id] = `${t.code} ${fmtCr(p.price)}`));
+        Object.values(roomData?.teams || {}).forEach(t => t.squad.forEach(p => owner[p.id] = `${t.code} ${p.retained ? 'Retained' : fmtCr(p.price)}`));
         const list = DEFAULT_POOL.filter(p => p.name.toLowerCase().includes(text) && (!role || p.role === role) && (!nat || String(p.isOS) === nat));
         o.querySelector('#pCount').textContent = `${list.length} players`;
         o.querySelector('#pList').innerHTML = list.map(p => row(escapeHtml(p.name), `${p.role}, ${p.isOS ? 'Overseas' : 'Indian'}, ${p.set}`, owner[p.id] || `${fmtCr(p.base)}<br><span class="text-xs text-slate-400">Rating ${p.tier}</span>`)).join('');
@@ -1354,12 +1400,21 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         list.splice(i, 1); writeHistory(list); window.openHistory();
       });
     };
-    const nav = el('nav', 'flex justify-center gap-2 px-4 pt-3', '');
+    const nav = el('nav', 'flex justify-center gap-2 px-4 pt-3', ''); nav.id = 'homeNav';
     [['Players', 'openPlayers'], ['My Auctions', 'openHistory']].forEach(([label, action]) => {
       const b = el('button', 'px-4 py-2 rounded-full border border-hairline bg-surface text-sm font-bold text-slate-200', label);
       b.onclick = () => window[action](); nav.append(b);
     });
     document.querySelector('header').after(nav);
+
+    // the player card leans toward your finger or mouse
+    const stageCard = document.querySelector('.hero-card');
+    stageCard.addEventListener('pointermove', e => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const box = stageCard.getBoundingClientRect(), x = (e.clientX - box.left) / box.width - .5, y = (e.clientY - box.top) / box.height - .5;
+      stageCard.style.transform = `perspective(900px) rotateX(${-y * 5}deg) rotateY(${x * 7}deg)`;
+    });
+    ['pointerleave', 'pointerup', 'pointercancel'].forEach(type => stageCard.addEventListener(type, () => stageCard.style.transform = ''));
 
     function applyTheme() {
       const theme = THEMES[myTeamCode], body = document.body;
@@ -1482,7 +1537,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       if (!roomData || bidding) return;
       bidding = true;
       const btn = document.getElementById('btnPlaceBid');
-      btn.disabled = true; document.getElementById('btnBidLabel').textContent = 'Sending bid...';
+      btn.disabled = true; btn.classList.add('sending'); document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       try {
         if (!unsubscribeRoom || isHost()) await bidFor(myTeamCode, myName);
         else {
@@ -1492,7 +1547,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         }
       }
       catch (err) { showToast(`Bid not sent, tap again (${err.code || 'error'})`, 'error'); }
-      finally { bidding = false; if (roomData?.status === 'auction') renderAuction(); }
+      finally { btn.classList.remove('sending'); bidding = false; if (roomData?.status === 'auction') renderAuction(); }
     };
 
     const owned = d => new Set(Object.values(d.teams).flatMap(t => t.squad.map(x => x.id)));
@@ -1583,8 +1638,20 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     };
     const setTitle = name => name;
     // Sets stay in order; the room's seed shuffles the players inside each set.
+    // gives each franchise its retained players and remaining purse
+    function withRetained(teams) {
+      const out = { ...teams };
+      RETAINED.split('\n').forEach(line => {
+        const [code, purse, names] = line.split(':');
+        if (!out[code]) return;
+        const squad = names.split(',').map((name, n) => ({ ...DEFAULT_POOL.find(p => p.name === name && !p.set.startsWith('Legends')), id: `r${code}${n}`, price: 0, retained: true }));
+        out[code] = { ...out[code], purse: Number(purse), spent: 0, squad };
+      });
+      return out;
+    }
+
     function arrange(seed) {
-      const mode = roomData?.mode || 'mega', pool = DEFAULT_POOL.filter(p => mode === 'both' || p.set.startsWith('Legends') === (mode === 'legends'));
+      const mode = roomData?.mode || 'mega', pool = mode === 'mini' ? MINI_POOL : DEFAULT_POOL.filter(p => mode === 'both' || p.set.startsWith('Legends') === (mode === 'legends'));
       if (!seed) return pool;
       const again = (roomData?.round2 || []).map(id => ({ ...pool.find(p => p.id === id), set: 'Unsold round' }));
       const rank = id => [...(seed + id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -1692,7 +1759,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       const all = Object.values(roomData.teams), bots = all.filter(t => t.ownerId.startsWith('bot_')).length;
       const legendsOn = roomData.legends === true;
       const max = 10 - (all.length - bots), min = unsubscribeRoom ? 0 : 1;
-      box.innerHTML = `<label class="block font-bold">Auction mode<select onchange="setMode(this.value)" class="w-full mt-1 bg-canvas border border-hairline rounded-xl p-3 text-white">${[['mega', 'Mega: current players'], ['legends', 'Legends only'], ['both', 'Mega with Legends first']].map(([v, t]) => `<option value="${v}" ${(roomData.mode || 'mega') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="block mt-1 font-normal text-slate-400">${arrange().length} players</span></label>` + `<label class="flex items-center justify-between gap-3">AI bots<select onchange="setBots(this.value)" class="bg-canvas border border-hairline rounded-xl px-3 py-2 font-bold text-white">${Array.from({ length: max - min + 1 }, (_, i) => i + min).map(n => `<option value="${n}" ${n === bots ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`  +
+      box.innerHTML = `<label class="block font-bold">Auction mode<select onchange="setMode(this.value)" class="w-full mt-1 bg-canvas border border-hairline rounded-xl p-3 text-white">${[['mega', 'Mega: current players'], ['mini', 'Mini: 2027 squads and purses'], ['legends', 'Legends only'], ['both', 'Mega with Legends first']].map(([v, t]) => `<option value="${v}" ${(roomData.mode || 'mega') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="block mt-1 font-normal text-slate-400">${arrange().length} players</span></label>` + `<label class="flex items-center justify-between gap-3">AI bots<select onchange="setBots(this.value)" class="bg-canvas border border-hairline rounded-xl px-3 py-2 font-bold text-white">${Array.from({ length: max - min + 1 }, (_, i) => i + min).map(n => `<option value="${n}" ${n === bots ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`  +
         '<button class="w-full py-2 rounded-lg border border-hairline" onclick="managePlayers()">Manage players</button>';
     }
 
@@ -1739,7 +1806,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
                 <span class="font-semibold text-white">${escapeHtml(p.name)}</span>
                 <span class="text-slate-400 ml-1.5">${p.role}${p.isOS ? ' (OS)' : ''}</span>
               </div>
-              <span class="font-bold text-emerald-400 tabular-nums">${fmtCr(p.price)}</span>
+              <span class="font-bold text-emerald-400 tabular-nums">${p.retained ? 'Retained' : fmtCr(p.price)}</span>
             </div>
           `).join('');
       document.getElementById('squadModal').classList.remove('hidden');
@@ -1985,11 +2052,11 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       tradeSelB = new Set([...tradeSelB].filter(id => sqB.some(p => p.id === id)));
 
       document.getElementById('tradeListA').innerHTML = sqA.map(p => `
-        <button onclick="toggleTrade('A','${p.id}')" class="text-left px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${tradeSelA.has(p.id)?'bg-amber-500/20 border-amber-500/50 text-amber-200':'bg-canvas border-hairline text-slate-300'}">${escapeHtml(p.name)} (${fmtCr(p.price)})</button>
+        <button onclick="toggleTrade('A','${p.id}')" class="text-left px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${tradeSelA.has(p.id)?'bg-amber-500/20 border-amber-500/50 text-amber-200':'bg-canvas border-hairline text-slate-300'}">${escapeHtml(p.name)} (${p.retained ? 'Retained' : fmtCr(p.price)})</button>
       `).join('') || '<p class="text-xs text-slate-500">No players</p>';
 
       document.getElementById('tradeListB').innerHTML = sqB.map(p => `
-        <button onclick="toggleTrade('B','${p.id}')" class="text-left px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${tradeSelB.has(p.id)?'bg-sky-500/20 border-sky-500/50 text-sky-200':'bg-canvas border-hairline text-slate-300'}">${escapeHtml(p.name)} (${fmtCr(p.price)})</button>
+        <button onclick="toggleTrade('B','${p.id}')" class="text-left px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${tradeSelB.has(p.id)?'bg-sky-500/20 border-sky-500/50 text-sky-200':'bg-canvas border-hairline text-slate-300'}">${escapeHtml(p.name)} (${p.retained ? 'Retained' : fmtCr(p.price)})</button>
       `).join('') || '<p class="text-xs text-slate-500">No players</p>';
 
       const ok = a !== b && tradeSelA.size > 0 && tradeSelB.size > 0;
