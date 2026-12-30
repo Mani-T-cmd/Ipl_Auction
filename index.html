@@ -30,7 +30,7 @@
     };
   </script>
 
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
   <style>
     body {
       background-color: #070B14;
@@ -100,6 +100,73 @@
       #timerBox { padding: 8px; min-width: 88px; }
       #timerValue { font-size: 2.6rem; }
     }
+    /* v2 phase 2a: breathing room */
+    main { padding-block: 1.75rem !important; }
+    section[id^="view-"] > * + * { margin-top: 1.75rem !important; }
+    .bg-surface { padding: clamp(1rem, 3vw, 1.75rem) !important; }
+    #auctionTeamsSidebar > * + * { margin-top: .75rem; }
+    [class*="text-[9px]"], [class*="text-[10px]"] { font-size: .75rem !important; line-height: 1.1rem !important; }
+    #hostControlsBar button, #lobbyExtras select, #lobbyExtras button { min-height: 44px; }
+    @media (max-width: 640px) { main { padding-inline: .875rem !important; } section[id^="view-"] > * + * { margin-top: 1.25rem !important; } }
+    /* ---- v3 broadcast design: ink black, ivory and gold, flat and sharp ---- */
+    @keyframes enter { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+    body, body[data-team] { background-color: #0b0b0d !important; background-image: repeating-linear-gradient(115deg, transparent 0 90px, rgba(212,165,55,.035) 90px 91px) !important; }
+    body::before { display: none; }
+    body { font-family: Outfit, system-ui, sans-serif; color: #f4efe2; }
+    header { background: #0b0b0d !important; border-bottom: 1px solid #d4a537 !important; }
+    h1, h2, h3, #currentBidValue, #timerValue, #btnBidLabel, #playerName { font-family: Outfit, system-ui, sans-serif !important; font-weight: 800; letter-spacing: -.02em; }
+    .bg-surface { background: #141418 !important; border-color: #2a2a31 !important; border-top: 3px solid var(--team, #d4a537) !important; border-radius: 8px !important; box-shadow: none; }
+    .bg-elevated, .bg-canvas { background-color: #1c1c22 !important; }
+    .border-hairline { border-color: #2f2f37 !important; }
+    button, input, select { border-radius: 6px !important; }
+    body:not([data-team]) .bg-amber-500 { background-color: #d4a537 !important; }
+    body:not([data-team]) .text-amber-400 { color: #e8c35f !important; }
+    #btnPlaceBid { text-transform: uppercase; box-shadow: none; }
+    #timerBox { border-radius: 8px; aspect-ratio: auto; border-width: 0 0 6px 0; }
+    #view-landing h1 { font-size: clamp(2.4rem, 9vw, 4.4rem); line-height: .98; text-transform: uppercase; }
+    section[id^="view-"]:not(.hidden) > * { animation: enter .45s ease-out backwards; }
+    section[id^="view-"]:not(.hidden) > :nth-child(2) { animation-delay: .08s; }
+    section[id^="view-"]:not(.hidden) > :nth-child(3) { animation-delay: .16s; }
+    @media (prefers-reduced-motion: reduce) { section[id^="view-"] > * { animation: none !important; } }
+    /* ---- v4 arena ---- */
+    body, body[data-team] { background: radial-gradient(90% 55% at 50% -8%, color-mix(in srgb, var(--team, #3b5bdb) 55%, transparent), transparent 70%), linear-gradient(#070a1c, #04050d) fixed !important; min-height: 100vh; }
+    body::before { display: block; content: ""; position: fixed; inset: -20% -10% auto; height: 80vh; z-index: -1; pointer-events: none;
+      background: conic-gradient(from 150deg at 15% 0, transparent, rgba(255,255,255,.11), transparent 45deg), conic-gradient(from 165deg at 85% 0, transparent, rgba(255,255,255,.11), transparent 45deg); animation: sweep 7s ease-in-out infinite alternate; }
+    @keyframes sweep { from { transform: translateX(-5%); opacity: .6; } to { transform: translateX(5%); opacity: 1; } }
+    @keyframes float { 50% { transform: translateY(-7px); } }
+    .arena-home { max-width: 640px; margin: auto; display: grid; gap: 1.5rem; }
+    .arena-home.hidden, .stage.hidden { display: none; }
+    .hero { text-align: center; padding: 2.5rem 0 1rem; } .hero h2 { font-size: clamp(3.2rem, 15vw, 6rem); line-height: .9; text-transform: uppercase; color: #fff; }
+    .hero em { font-style: normal; background: linear-gradient(90deg, #ffe29a, #f0a92e, #ffe29a); -webkit-background-clip: text; color: transparent; }
+    .kicker { letter-spacing: .4em; text-transform: uppercase; color: #f4c35a; font-weight: 800; }
+    .step, .hero-card, .feed { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); border-radius: 28px; padding: 1.4rem; backdrop-filter: blur(16px); }
+    .step { display: grid; gap: .8rem; } .step h3 { font-size: 1.4rem; color: #fff; } .num { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; background: #f4c35a; color: #111; font-weight: 800; }
+    .step input { background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.15); padding: 1rem; font-size: 1.05rem; color: #fff; width: 100%; }
+    #landingFranchiseGrid { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+    .tile { min-height: 92px; padding: .7rem; text-align: left; border-radius: 18px !important; color: #fff; border: 2px solid transparent; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 75%, #000), #0b0d18 85%); }
+    .tile b { display: block; font-size: 1.8rem; } .tile small { opacity: .8; }
+    .tile[data-on="true"] { border-color: #fff; background: var(--c); color: var(--t); transform: scale(1.04); box-shadow: 0 0 34px var(--c); }
+    .plays { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; } .play { padding: 1.2rem; border-radius: 20px !important; background: rgba(255,255,255,.09); color: #fff; font-size: 1.15rem; }
+    .play small { display: block; font-size: .8rem; opacity: .75; } .play.gold { background: linear-gradient(135deg, #ffe29a, #f0a92e); color: #111; } .play.wide { width: 100%; }
+    .stage { max-width: 720px; margin: auto; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); padding-bottom: 110px; }
+    .topline { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: center; font-weight: 600; } .topline button { border: 1px solid #ffffff33; padding: .4rem 1rem; border-radius: 99px !important; }
+    #auctionTeamsSidebar { display: flex; gap: .6rem; overflow-x: auto; padding-bottom: .4rem; } #auctionTeamsSidebar > * { flex: 0 0 210px; margin: 0 !important; }
+    .hero-card { position: relative; text-align: center; }
+    .who { display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin-bottom: 1rem; }
+    #playerAvatar { width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; font-size: 3rem; font-weight: 800; color: #fff; background: radial-gradient(circle at 50% 25%, #ffffff40, #ffffff0d 70%); border: 2px solid #f4c35a; animation: float 4s ease-in-out infinite; }
+    #timerBox { width: 108px; height: 108px; min-width: 0; border: 0 !important; border-radius: 50% !important; display: grid; place-items: center; padding: 8px; background: conic-gradient(#f4c35a calc(var(--p, 1) * 1turn), #ffffff1f 0) !important; }
+    #timerValue { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%; background: #0b0d18; font-size: 2.8rem; color: #fff; }
+    .tags { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; font-size: .85rem; } .tags span:not(#playerTierStars) { padding: .25rem .7rem; border-radius: 99px; background: #ffffff14; }
+    #playerName { margin: .6rem 0; color: #fff; } .bidline { border-top: 1px solid #ffffff1f; padding-top: .8rem; }
+    #currentBidValue { font-size: clamp(3.4rem, 17vw, 5.5rem); color: #ffd774; } #highestBidderName { font-size: 1.1rem; font-weight: 800; }
+    #bidDisabledReason { color: #fb7185; }
+    #bidDock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: .8rem; align-items: center; justify-content: center; padding: .8rem .8rem calc(.8rem + env(safe-area-inset-bottom, 0px)); background: #05060fee; border-top: 1px solid #ffffff1f; }
+    #myPurseMini { text-align: center; font-weight: 800; color: #6ee7b7; } #myPurseMini small { display: block; color: #94a3b8; }
+    #btnPlaceBid { flex: 1; max-width: 520px; min-height: 64px; border-radius: 99px !important; font-weight: 800; background: var(--team, #f4c35a); color: var(--on-team, #111); } #btnPlaceBid:disabled { opacity: .4; }
+    body[data-view="view-auction"] #btnSound { bottom: 100px; }
+    #soldOverlay:not(.hidden) { position: fixed; inset: 0; z-index: 35; background: radial-gradient(circle, #f0a92e55, #04050df2 70%); }
+    #soldStampBox { transform: scale(1.4); }
+    @media (prefers-reduced-motion: reduce) { body::before, #playerAvatar { animation: none; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
@@ -142,64 +209,19 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
 
     <!-- ========== VIEW 1: LANDING (CREATE / JOIN / DEMO) ========== -->
-    <section id="view-landing" class="max-w-4xl mx-auto py-4 sm:py-8 space-y-6">
-      <div class="text-center space-y-2.5 max-w-2xl mx-auto">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold tracking-wide uppercase">
-          <i class="fa-solid fa-bolt"></i> Real-Time Multiplayer + Instant Ratings
-        </span>
-        <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
-          Run Your Own IPL Auction.<br class="hidden sm:block" /> Get Instant Team Rankings.
-        </h2>
-        <p class="text-sm sm:text-base text-slate-400 leading-relaxed">
-          Create a live room, share the link with friends, bid simultaneously with a synced timer, and unlock automated department ratings, Best Playing XI picks, and a post-auction Trade Desk.
-        </p>
-      </div>
-
-      <!-- Setup Card -->
-      <div class="bg-surface border border-hairline rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xl">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="space-y-1.5">
-            <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">Your Display Name</label>
-            <input id="inputDisplayName" type="text" maxlength="24" placeholder="e.g., Arjun"
-              class="w-full rounded-xl bg-canvas border border-hairline focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/40 outline-none px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
-          </div>
-          <div class="space-y-1.5">
-            <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">Join Room Code (Optional)</label>
-            <input id="inputJoinCode" type="text" maxlength="6" placeholder="e.g., PBKS99"
-              class="w-full rounded-xl bg-canvas border border-hairline focus:border-amber-500/70 focus:ring-1 focus:ring-amber-500/40 outline-none px-3.5 py-2.5 text-sm text-white uppercase tracking-widest placeholder-slate-500 tabular-nums" />
-          </div>
-        </div>
-
-        <!-- Franchise Picker -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-slate-300 uppercase tracking-wider">Pick Your IPL Franchise</label>
-            <span id="pickedFranchiseLabel" class="text-xs font-bold text-amber-400">Tap a team to choose</span>
-          </div>
-          <div id="landingFranchiseGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-hairline">
-          <button onclick="handleCreateRoom()" id="btnCreateRoom"
-            class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/15">
-            <i class="fa-solid fa-plus-circle"></i>Create Room
-          </button>
-          <button onclick="handleJoinRoom()" id="btnJoinRoom"
-            class="py-3 px-4 rounded-xl bg-elevated hover:bg-slate-800 border border-hairline text-white text-sm font-bold transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-right-to-bracket text-amber-400"></i>Join With Code
-          </button>
-          <button onclick="handleStartSoloDemo()"
-            class="py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-sm font-bold transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-play"></i>Solo / Quick Demo
-          </button>
-        </div>
-      </div>
-
-      </section>
-
-    <!-- ========== VIEW 2: LOBBY ========== -->
-    <section id="view-lobby" class="hidden max-w-4xl mx-auto space-y-5">
+    <section id="view-landing" class="arena-home">
+  <div class="hero"><p class="kicker">Auction night</p><h2>Build your<br><em>dream XI</em></h2><p>Bid live with friends or take on the bots.</p></div>
+  <div class="step"><span class="num">1</span><h3>Who are you?</h3>
+    <input id="inputDisplayName" type="text" maxlength="20" placeholder="Your name">
+    <input id="inputJoinCode" type="text" maxlength="6" placeholder="Room code (only to join)" style="text-transform:uppercase"></div>
+  <div class="step"><span class="num">2</span><h3>Pick your franchise</h3><span id="pickedFranchiseLabel">Tap a team to choose</span>
+    <div id="landingFranchiseGrid"></div></div>
+  <div class="step"><span class="num">3</span><h3>Enter the arena</h3>
+    <div class="plays"><button onclick="handleCreateRoom()" id="btnCreateRoom" class="play gold"><b>Create room</b><small>Host your friends</small></button>
+    <button onclick="handleStartSoloDemo()" class="play"><b>Solo</b><small>You against the bots</small></button></div>
+    <div><button onclick="handleJoinRoom()" id="btnJoinRoom" class="play wide"><b>Join with code</b></button></div></div>
+</section>
+<section id="view-lobby" class="hidden max-w-4xl mx-auto space-y-5">
       <div class="bg-surface border border-hairline rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">Auction Lobby</p>
@@ -283,84 +305,26 @@
     </section>
 
     <!-- ========== VIEW 3: LIVE AUCTION ROOM ========== -->
-    <section id="view-auction" class="hidden space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-
-        <!-- Left / Center Stage: Current Player & Bidding -->
-        <div class="lg:col-span-8 space-y-4">
-          <!-- Set Progress Bar -->
-          <div class="bg-surface border border-hairline rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <span id="auctionSetBadge" class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold uppercase tracking-wider">Marquee Set</span>
-              <span id="auctionProgressText" class="text-slate-400 font-medium tabular-nums"></span>
-              <button onclick="showSets()" class="px-2.5 py-0.5 rounded-md border border-hairline text-slate-200 font-bold">Sets and next players</button>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="auctionStatusBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30">LIVE BIDDING</span>
-            </div>
-          </div>
-
-          <!-- Hero Player Card -->
-          <div class="relative overflow-hidden bg-surface border border-hairline rounded-2xl p-5 sm:p-7 shadow-xl">
-            <!-- SOLD / UNSOLD Stamp Overlay -->
-            <div id="soldOverlay" class="hidden pointer-events-none absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center">
+    <section id="view-auction" class="hidden stage">
+  <div class="topline"><span id="auctionSetBadge"></span><span id="auctionProgressText"></span><span id="auctionStatusBadge">LIVE BIDDING</span><button onclick="showSets()">Sets</button></div>
+  <aside><div id="auctionTeamsSidebar"></div></aside>
+  <div class="hero-card">
+    <div id="soldOverlay" class="hidden pointer-events-none absolute inset-0 z-20 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center">
               <div class="sold-stamp px-7 py-3 rounded-2xl border-4 text-center shadow-2xl" id="soldStampBox">
                 <div id="soldStampTitle" class="text-3xl sm:text-4xl font-black tracking-widest uppercase">SOLD!</div>
                 <div id="soldStampSub" class="text-sm font-bold mt-1">to PBKS for ₹12.5 Cr</div>
               </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-              <!-- Player Info -->
-              <div class="space-y-2.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span id="playerRoleTag" class="px-2.5 py-1 rounded-lg bg-elevated border border-hairline text-xs font-bold text-slate-200">Batter</span>
-                  <span id="playerNatTag" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-xs font-bold text-sky-300">🇮🇳 Indian</span>
-                  <span id="playerBaseTag" class="px-2.5 py-1 rounded-lg bg-canvas border border-hairline text-xs font-semibold text-slate-400 tabular-nums">Base: ₹2.0 Cr</span>
-                </div>
-                <h2 id="playerName" class="text-3xl sm:text-4xl font-black tracking-tight text-white"></h2>
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                  <span>Star Rating:</span>
-                  <span id="playerTierStars" class="text-amber-400 font-bold tracking-wider">★★★★★</span>
-                </div>
-              </div>
-
-              <!-- Countdown Timer -->
-              <div id="timerBox" class="shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-canvas border-2 border-hairline flex flex-col items-center justify-center self-center sm:self-auto transition-colors">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Timer</span>
-                <span id="timerValue" class="text-4xl sm:text-5xl font-black text-white tabular-nums leading-none mt-1">15</span>
-              </div>
-            </div>
-
-            <!-- Current Bid Banner -->
-            <div class="mt-6 rounded-2xl bg-canvas border border-hairline p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Current Highest Bid</p>
-                <p id="currentBidValue" class="text-3xl sm:text-4xl font-black text-amber-400 tabular-nums mt-0.5">₹2.00 Cr</p>
-              </div>
-              <div class="sm:text-right">
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Highest Bidder</p>
-                <p id="highestBidderName" class="text-lg font-extrabold text-slate-200 mt-0.5">Opening Bid</p>
-              </div>
-            </div>
-
-            <!-- Bid Action Area -->
-            <div class="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button id="btnPlaceBid" onclick="placeBid()"
-                class="flex-1 py-4 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 text-base font-black transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed">
-                <i class="fa-solid fa-hand"></i>
-                <span id="btnBidLabel">BID ₹2.20 Cr (+₹20L)</span>
-              </button>
-              <div id="myPurseMini" class="sm:w-44 rounded-xl bg-elevated border border-hairline px-4 py-2.5 flex flex-row sm:flex-col items-center justify-between sm:justify-center text-center">
-                <span class="text-[10px] font-bold text-slate-400 uppercase">Your Purse</span>
-                <span id="myPurseMiniVal" class="text-sm font-black text-emerald-400 tabular-nums">₹120.00 Cr</span>
-              </div>
-            </div>
-            <p id="bidDisabledReason" class="hidden text-center text-xs text-red-400 font-semibold mt-2"></p>
-          </div>
-
-          <!-- Host Controls Panel -->
-          <div id="hostControlsBar" class="hidden bg-surface border border-hairline rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+            <div class="who"><div id="playerAvatar" aria-hidden="true"></div><div id="timerBox"><span id="timerValue">6</span></div></div>
+    <div class="tags"><span id="playerRoleTag"></span><span id="playerNatTag"></span><span id="playerBaseTag"></span><span id="playerTierStars"></span></div>
+    <h2 id="playerName"></h2>
+    <div class="bidline"><small>Current bid</small><p id="currentBidValue"></p><p id="highestBidderName">Opening Bid</p></div>
+    <p id="bidDisabledReason" class="hidden"></p>
+  </div>
+  <div id="bidDock"><div id="myPurseMini"><small>Your purse</small><span id="myPurseMiniVal"></span></div>
+    <button id="btnPlaceBid" onclick="placeBid()"><span id="btnBidLabel">BID</span></button></div>
+  <div id="hostControlsBar" class="hidden bg-surface border border-hairline rounded-2xl p-3.5 sm:p-4 space-y-2.5">
             <div class="flex items-center justify-between text-[11px] font-bold text-amber-400 uppercase tracking-wider">
               <span><i class="fa-solid fa-crown mr-1.5"></i>Host Controls</span>
               <span class="text-slate-500 font-medium">Synced to all players</span>
@@ -373,27 +337,8 @@
           </div>
 
           <!-- Live Activity Feed -->
-          <div class="bg-surface border border-hairline rounded-2xl p-4 space-y-2.5">
-            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-              <i class="fa-solid fa-wave-square text-amber-400"></i>Live Auction Feed
-            </h3>
-            <div id="activityFeed" class="space-y-1.5 max-h-40 overflow-y-auto pr-1 text-xs"></div>
-          </div>
-        </div>
-
-        <!-- Right Sidebar: Live Franchise Purse Tracker -->
-        <aside class="lg:col-span-4 bg-surface border border-hairline rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-              <i class="fa-solid fa-wallet text-emerald-400"></i>Live Team Purses
-            </h3>
-            <span class="text-[10px] font-semibold text-slate-500">Tap team to view</span>
-          </div>
-          <div id="auctionTeamsSidebar" class="space-y-2"></div>
-        </aside>
-
-      </div>
-    </section>
+          <div class="feed"><h3>Live feed</h3><div id="activityFeed"></div></div>
+</section>
 
     <!-- ========== VIEW 4: RESULTS, RATINGS, LEADERBOARD & TRADE DESK ========== -->
     <section id="view-results" class="hidden space-y-5">
@@ -585,6 +530,36 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     })).map((p, i) => ({ id: 'l' + i, ...p })));
     'Jofra Archer=9.2,Aiden Markram=8.8,Cameron Green=9,Cooper Connolly=8.3,Jacob Duffy=8.5,Jason Holder=8.5,Josh Inglis=8.6,Kyle Jamieson=8.3,Lungi Ngidi=8.5,Tom Banton=8.2,Venkatesh Iyer=8.4,Will Jacks=8.6,Tim David=8.9,Phil Salt=9.2,Finn Allen=8.7,Vaibhav Sooryavanshi=9,Priyansh Arya=8.6,Prabhsimran Singh=8.5,Ayush Mhatre=8.2,Angkrish Raghuvanshi=8.1,Naman Dhir=8,Digvesh Rathi=8,Anshul Kamboj=8,Urvil Patel=7.8,Ayush Badoni=8.1,Abdul Samad=7.9,Shashank Singh=8.4,Suyash Sharma=8,Vaibhav Arora=8,Rasikh Salam Dar=7.9,Prince Yadav=8,Sai Sudharsan=9.2,Tilak Varma=9.1,Rajat Patidar=8.8,Dhruv Jurel=8.5,Prasidh Krishna=8.8,Harshit Rana=8.4,Devdutt Padikkal=8.3,Jitesh Sharma=8.3,Nitish Kumar Reddy=8.4,Dewald Brevis=8.5,Harshal Patel=8.5,Mitchell Santner=8.8,Krunal Pandya=8.4,Azmatullah Omarzai=8.5,Ben Stokes=9,Rachin Ravindra=8.6,Wanindu Hasaranga=8.6,Matheesha Pathirana=8.9,Trent Boult=9.2,Mitchell Starc=9.3,Travis Head=9.4,Shreyas Iyer=9.3,Noor Ahmad=8.9,Ravindra Jadeja=9.3'
       .split(',').forEach(entry => { const [name, tier] = entry.split('='); DEFAULT_POOL.filter(p => p.name === name && p.set !== 'Legends').forEach(p => p.tier = Number(tier)); });
+    // auction sets: marquee first, then role sets in rounds (capped, then uncapped by base price)
+    (() => {
+      const legends = DEFAULT_POOL.filter(p => p.set === 'Legends'), current = DEFAULT_POOL.filter(p => p.set !== 'Legends');
+      const roles = [['Batter', 'Batters'], ['All-Rounder', 'All-rounders'], ['WK', 'Wicketkeepers'], ['Fast Bowler', 'Fast bowlers'], ['Spinner', 'Spinners']];
+      const more = (names, k) => names.split(',').map(e => { const [raw, tier] = e.split('='); return { name: raw.replace('*', ''), role: roles[k][0], isOS: raw.endsWith('*'), base: 1, tier: Number(tier), set: 'Legends' }; });
+      legends.push(...['Ricky Ponting*=8.8,Matthew Hayden*=9.1,Shaun Marsh*=8.8,Murali Vijay=8.4,Robin Uthappa=8.6,Ambati Rayudu=8.6,Shikhar Dhawan=9.2,Lendl Simmons*=8.2,Hashim Amla*=8.4,Graeme Smith*=8.3,Mahela Jayawardene*=8.5,JP Duminy*=8.4,Eoin Morgan*=8.2,Ross Taylor*=8.1',
+        'Albie Morkel*=8.4,Yusuf Pathan=8.6,Ben Cutting*=7.9,Corey Anderson*=8,James Faulkner*=8.3,Stuart Binny=7.8,Thisara Perera*=7.9,Moises Henriques*=8',
+        'Kumar Sangakkara*=8.8,Dinesh Karthik=8.7,Wriddhiman Saha=8.1,Parthiv Patel=8',
+        'Ashish Nehra=8.6,RP Singh=8.2,Praveen Kumar=8.2,Dirk Nannes*=8.1,Morne Morkel*=8.6,Mitchell Johnson*=8.7,Vinay Kumar=8,Doug Bollinger*=8.2',
+        'Anil Kumble=8.8,Pragyan Ojha=8.4,R Ashwin=9.1,Imran Tahir*=8.9,Piyush Chawla=8.5,Daniel Vettori*=8.5'].flatMap(more).map((p, n) => ({ ...p, id: 'x' + n })));
+      const marquee = [...current].sort((x, y) => y.tier - x.tier || y.base - x.base).slice(0, 12);
+      marquee.forEach((p, n) => p.set = `Marquee Set ${Math.floor(n / 6) + 1}`);
+      const rest = current.filter(p => !marquee.includes(p));
+      // split players into rounds of about 10 per role
+      const rounds = (players, prefix) => {
+        const lists = roles.map(([role, label]) => ({ label, left: players.filter(p => p.role === role).sort((x, y) => y.tier - x.tier) }));
+        const out = [];
+        for (let r = 1; lists.some(l => l.left.length); r++) out.push(lists.flatMap(l => {
+          const batch = l.left.splice(0, l.left.length < 14 ? 14 : 10);
+          batch.forEach(p => p.set = `${prefix}${l.label} ${r}`);
+          return batch;
+        }));
+        return out;
+      };
+      const capped = rounds(rest.filter(p => p.base > 0.4), ''), uncapped = rounds(rest.filter(p => p.base <= 0.4), 'Uncapped ');
+      const ordered = Array.from({ length: Math.max(capped.length, uncapped.length) }, (_, i) => [...(capped[i] || []), ...(uncapped[i] || [])]).flat();
+      const greats = rounds(legends, 'Legends ').flat();
+      legends.splice(0, legends.length, ...greats);
+      DEFAULT_POOL.splice(0, DEFAULT_POOL.length, ...legends, ...marquee, ...ordered);
+    })();
     PLAYER_POOL = DEFAULT_POOL;
     
     let db = null;
@@ -742,9 +717,9 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         const active = f.code === myTeamCode;
         return `
           <button onclick="pickLandingFranchise('${f.code}')"
-            style="${active ? `border-color:${f.color}; background:${f.bg}; color:${f.color};` : ''}"
-            class="py-2.5 px-1 rounded-xl border text-xs font-extrabold transition-all ${active ? 'scale-[1.03]' : 'bg-canvas border-hairline text-slate-400 hover:text-white'}">
-            ${f.short}
+            style="--c:${THEMES[f.code][0]};--t:${THEMES[f.code][1]}" data-on="${active}"
+            class="tile">
+            <b>${f.short}</b><small>${f.name}</small>
           </button>
         `;
       }).join('');
@@ -1044,7 +1019,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       PLAYER_POOL = arrange(seed);
       const i = nextIndex(roomData, 0), first = PLAYER_POOL[i];
       if (!first) return;
-      await patchRoom({ status: 'auction', seed, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
+      await patchRoom({ status: 'auction', round2: null, seed, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
         timerEndsAt: Date.now() + (roomData.timerDuration || 6) * 1000, feed: log(roomData, `Auction started! Now on block: ${first.name}`) });
     };
 
@@ -1292,6 +1267,10 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         shown[id] = el.textContent; el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
       });
       skipBtn.classList.toggle('hidden', !/^(Legends|Marquee)/.test(PLAYER_POOL[roomData.currentIndex].set));
+      const ring = Math.max(0, Math.min(1, timeLeft() / ((roomData.timerDuration || 6) * 1000)));
+      document.getElementById('timerBox').style.setProperty('--p', roomData.paused ? 1 : ring);
+      const initials = document.getElementById('playerName').textContent.split(' ').map(w => w[0]).slice(0, 2).join('');
+      document.getElementById('playerAvatar').textContent = initials;
       document.getElementById('timerValue').classList.toggle('urgent', !roomData.paused && timeLeft() <= 3000);
     }
 
@@ -1321,6 +1300,66 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       btn.className = 'w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm';
       document.getElementById('view-results').prepend(btn);
     }
+
+    // ---- Players and My Auctions pages ----
+    const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls, innerHTML: html });
+    function page(title, body) {
+      document.getElementById('pageOverlay')?.remove();
+      const o = el('div', 'fixed inset-0 z-50 overflow-y-auto p-4', `<div class="max-w-2xl mx-auto space-y-3 pb-10"><div class="flex justify-between items-center"><h2 class="text-3xl font-bold text-white">${title}</h2><button class="px-4 py-2 rounded-xl border border-hairline text-sm font-bold text-slate-200">Close</button></div>${body}</div>`);
+      o.id = 'pageOverlay'; o.style.background = '#060a14';
+      o.querySelector('button').onclick = () => o.remove();
+      document.body.append(o); return o;
+    }
+    const row = (left, small, right) => `<div class="flex justify-between gap-3 p-4 rounded-2xl border border-hairline bg-surface text-sm text-slate-300"><div><p class="font-bold text-white">${left}</p><p class="text-xs text-slate-400">${small}</p></div><p class="self-center text-right">${right}</p></div>`;
+    window.openPlayers = () => {
+      const field = 'bg-canvas border border-hairline rounded-xl p-3 text-sm text-white min-w-0';
+      const o = page('Players', `<input id="pSearch" placeholder="Search by name" class="w-full ${field}"><div class="grid grid-cols-2 gap-2"><select id="pRole" class="${field}"><option value="">All roles</option>${['Batter', 'WK', 'All-Rounder', 'Fast Bowler', 'Spinner'].map(r => `<option>${r}</option>`).join('')}</select><select id="pNat" class="${field}"><option value="">All countries</option><option value="false">Indian</option><option value="true">Overseas</option></select></div><p id="pCount" class="text-xs text-slate-400"></p><div id="pList" class="space-y-2"></div>`);
+      const draw = () => {
+        const text = o.querySelector('#pSearch').value.trim().toLowerCase(), role = o.querySelector('#pRole').value, nat = o.querySelector('#pNat').value;
+        const owner = {};
+        Object.values(roomData?.teams || {}).forEach(t => t.squad.forEach(p => owner[p.id] = `${t.code} ${fmtCr(p.price)}`));
+        const list = DEFAULT_POOL.filter(p => p.name.toLowerCase().includes(text) && (!role || p.role === role) && (!nat || String(p.isOS) === nat));
+        o.querySelector('#pCount').textContent = `${list.length} players`;
+        o.querySelector('#pList').innerHTML = list.map(p => row(escapeHtml(p.name), `${p.role}, ${p.isOS ? 'Overseas' : 'Indian'}, ${p.set}`, owner[p.id] || `${fmtCr(p.base)}<br><span class="text-xs text-slate-400">Rating ${p.tier}</span>`)).join('');
+      };
+      o.addEventListener('input', draw); draw();
+    };
+    const readHistory = () => { try { return JSON.parse(localStorage.getItem('iplHistory')) || []; } catch { return []; } };
+    const writeHistory = list => { try { localStorage.setItem('iplHistory', JSON.stringify(list.slice(0, 30))); } catch { showToast('This browser could not save the auction', 'error'); } };
+    let savedKey = '';
+    // every finished auction is kept on this device
+    function saveHistory() {
+      if (roomData?.status !== 'results') return;
+      const id = roomData.code + ':' + (roomData.seed || '');
+      const teams = Object.values(roomData.teams).filter(t => t.squad.length).map(t => {
+        const e = evaluateTeamSmart(t);
+        return { code: t.code, owner: t.ownerName, score: e.overall, spent: t.spent || 0, squad: t.squad.map(p => [p.name, p.price]), xi: e.playingXI.map(p => p.name) };
+      }).sort((a, b) => b.score - a.score);
+      const key = id + JSON.stringify(teams);
+      if (key === savedKey || !teams.length) return;
+      savedKey = key;
+      const list = readHistory(), old = list.find(a => a.id === id);
+      writeHistory([{ id, name: old?.name || `Auction ${roomData.code}`, date: old?.date || new Date().toLocaleDateString(), teams }, ...list.filter(a => a.id !== id)]);
+    }
+    window.openHistory = () => {
+      const list = readHistory();
+      const o = page('My Auctions', list.length ? list.map((a, i) => `<details class="rounded-2xl border border-hairline p-3 text-slate-300 text-sm"><summary class="font-bold text-white cursor-pointer">${escapeHtml(a.name)} <span class="text-xs text-slate-400">${a.date}, winner ${a.teams[0].code}</span></summary>
+        <div class="space-y-2 mt-3">${a.teams.map((t, n) => row(`${n + 1}. ${t.code} ${escapeHtml(t.owner)}`, `XI: ${t.xi.map(escapeHtml).join(', ')}<br>Squad: ${t.squad.map(([p, c]) => `${escapeHtml(p)} ${fmtCr(c)}`).join(', ')}`, `${t.score}/10`)).join('')}
+        <div class="flex gap-2"><input value="${escapeHtml(a.name)}" data-name="${i}" class="flex-1 min-w-0 bg-canvas border border-hairline rounded-xl p-2"><button data-del="${i}" class="px-3 rounded-xl border border-red-500/40 text-red-300 font-bold">Delete</button></div></div></details>`).join('') : '<p class="text-slate-400 text-sm">Finish an auction and it will appear here.</p>');
+      o.addEventListener('change', e => { const i = e.target.dataset.name; if (i !== undefined) { list[i].name = e.target.value.trim() || list[i].name; writeHistory(list); } });
+      o.addEventListener('click', e => {
+        const i = e.target.dataset.del;
+        if (i === undefined) return;
+        if (e.target.textContent === 'Delete') return e.target.textContent = 'Tap again';
+        list.splice(i, 1); writeHistory(list); window.openHistory();
+      });
+    };
+    const nav = el('nav', 'flex justify-center gap-2 px-4 pt-3', '');
+    [['Players', 'openPlayers'], ['My Auctions', 'openHistory']].forEach(([label, action]) => {
+      const b = el('button', 'px-4 py-2 rounded-full border border-hairline bg-surface text-sm font-bold text-slate-200', label);
+      b.onclick = () => window[action](); nav.append(b);
+    });
+    document.querySelector('header').after(nav);
 
     function applyTheme() {
       const theme = THEMES[myTeamCode], body = document.body;
@@ -1368,7 +1407,7 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       if (sec > 3) tone(880);
       else for (let i = 0; i < (sec === 1 ? 4 : 2); i++) tone(sec === 1 ? 1760 : 1320, i * (sec === 1 ? 0.18 : 0.35));
     }
-    setInterval(() => { applyTheme(); squadHelper(); animate(); shareButton(); alerts(); }, 150);
+    setInterval(() => { document.body.dataset.view = document.querySelector('[id^="view-"]:not(.hidden)')?.id || ''; applyTheme(); squadHelper(); animate(); shareButton(); alerts(); saveHistory(); }, 150);
 
     function timeLeft() {
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
@@ -1473,9 +1512,13 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
         const nt = { ...t, purse: Number((t.purse - price).toFixed(2)), spent: Number(((t.spent || 0) + price).toFixed(2)), squad: [...t.squad, { ...p, price }] };
         u[`teams.${code}`] = nt; teams = { ...teams, [code]: nt }; sold = true;
       }
-      const next = nextIndex({ teams }, index + 1), done = next >= PLAYER_POOL.length;
+      const next = nextIndex({ teams }, index + 1), taken = owned({ teams });
+      const unsold = next >= PLAYER_POOL.length && !d.round2 ? PLAYER_POOL.filter(x => !taken.has(x.id)) : [];
+      const replay = unsold.length > 0 && Object.values(teams).some(t => t.squad.length < 25);
+      if (replay) u.round2 = unsold.map(x => x.id);
+      const done = next >= PLAYER_POOL.length && !replay;
       return { ...u, lastResult: { id: 'r_' + Date.now(), type: sold ? 'SOLD' : 'UNSOLD', player: p.name, team: code, price: d.currentBid },
-        status: done ? 'results' : 'auction', currentIndex: done ? index : next, currentBid: PLAYER_POOL[done ? index : next].base,
+        status: done ? 'results' : 'auction', currentIndex: done ? index : next, currentBid: (replay ? unsold[0] : PLAYER_POOL[done ? index : next]).base,
         highestBidderTeam: null, highestBidderName: null, timerEndsAt: Date.now() + (d.timerDuration || 6) * 1000,
         feed: log(d, sold ? `SOLD! ${p.name} to ${code} for ${fmtCr(d.currentBid)}` : `UNSOLD: ${p.name}`) };
     });
@@ -1522,8 +1565,8 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     }
 
     // ---- Retention and player list (lobby) ----
-    window.setLegends = async on => {
-      if (isHost() && roomData.status === 'lobby') await patchRoom({ legends: on });
+    window.setMode = async mode => {
+      if (isHost() && roomData.status === 'lobby') await patchRoom({ mode });
     };
     window.setBots = async count => {
       if (!isHost() || roomData.status !== 'lobby') return;
@@ -1541,10 +1584,13 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
     const setTitle = name => name;
     // Sets stay in order; the room's seed shuffles the players inside each set.
     function arrange(seed) {
-      const pool = roomData?.legends === false ? DEFAULT_POOL.filter(p => p.set !== 'Legends') : DEFAULT_POOL;
+      const mode = roomData?.mode || 'mega', pool = DEFAULT_POOL.filter(p => mode === 'both' || p.set.startsWith('Legends') === (mode === 'legends'));
       if (!seed) return pool;
+      const again = (roomData?.round2 || []).map(id => ({ ...pool.find(p => p.id === id), set: 'Unsold round' }));
       const rank = id => [...(seed + id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-      return [...new Set(pool.map(p => p.set))].flatMap(n => pool.filter(p => p.set === n).sort((x, y) => rank(x.id) - rank(y.id)));
+      return [...arrange.order(pool, rank), ...again];
+    }
+    arrange.order = (pool, rank) => { return [...new Set(pool.map(p => p.set))].flatMap(n => pool.filter(p => p.set === n).sort((x, y) => rank(x.id) - rank(y.id)));
     }
     let setsTab = 'Upcoming', setsLot = -1;
     window.pickTab = t => { setsTab = t; renderSets(); };
@@ -1644,9 +1690,9 @@ Set 4|30|Akshat Raghuwanshi,Aman Rao,Angkrish Raghuvanshi,Aniket Verma,Ayush Bad
       }
       if (!isHost()) { box.innerHTML = ''; return; }
       const all = Object.values(roomData.teams), bots = all.filter(t => t.ownerId.startsWith('bot_')).length;
-      const legendsOn = roomData.legends !== false;
+      const legendsOn = roomData.legends === true;
       const max = 10 - (all.length - bots), min = unsubscribeRoom ? 0 : 1;
-      box.innerHTML = `<label class="flex items-center gap-2"><input type="checkbox" ${legendsOn ? 'checked' : ''} onchange="setLegends(this.checked)"> Legends set first (${arrange().length} players in total)</label>` + `<label class="flex items-center justify-between gap-3">AI bots<select onchange="setBots(this.value)" class="bg-canvas border border-hairline rounded-xl px-3 py-2 font-bold text-white">${Array.from({ length: max - min + 1 }, (_, i) => i + min).map(n => `<option value="${n}" ${n === bots ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`  +
+      box.innerHTML = `<label class="block font-bold">Auction mode<select onchange="setMode(this.value)" class="w-full mt-1 bg-canvas border border-hairline rounded-xl p-3 text-white">${[['mega', 'Mega: current players'], ['legends', 'Legends only'], ['both', 'Mega with Legends first']].map(([v, t]) => `<option value="${v}" ${(roomData.mode || 'mega') === v ? 'selected' : ''}>${t}</option>`).join('')}</select><span class="block mt-1 font-normal text-slate-400">${arrange().length} players</span></label>` + `<label class="flex items-center justify-between gap-3">AI bots<select onchange="setBots(this.value)" class="bg-canvas border border-hairline rounded-xl px-3 py-2 font-bold text-white">${Array.from({ length: max - min + 1 }, (_, i) => i + min).map(n => `<option value="${n}" ${n === bots ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`  +
         '<button class="w-full py-2 rounded-lg border border-hairline" onclick="managePlayers()">Manage players</button>';
     }
 
