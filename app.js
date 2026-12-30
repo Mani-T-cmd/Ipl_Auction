@@ -1406,7 +1406,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     function ratings(team) {
       const xi = evaluateTeamSmart(team).playingXI;
       const isBowler = p => ['Fast Bowler', 'Spinner', 'All-Rounder'].includes(p.role);
-      const bats = [...xi].sort((a, b) => (/Bowler|Spinner/.test(a.role) ? 1 : 0) - (/Bowler|Spinner/.test(b.role) ? 1 : 0));
+      const bats = team.xi?.length === 11 ? xi : [...xi].sort((a, b) => (/Bowler|Spinner/.test(a.role) ? 1 : 0) - (/Bowler|Spinner/.test(b.role) ? 1 : 0));
       let bowls = xi.filter(isBowler).sort((a, b) => b.tier - a.tier).slice(0, 6);
       if (bowls.length < 5) bowls = [...bowls, ...xi.filter(p => !bowls.includes(p)).slice(0, 5 - bowls.length).map(p => ({ ...p, tier: 6 }))];
       const avg = list => list.reduce((n, p) => n + p.tier, 0) / list.length;
@@ -1664,10 +1664,16 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       else picks.push(id);
       drawXI();
     };
+    window.moveXI = (id, step) => {
+      const i = picks.indexOf(id), j = i + step;
+      if (i < 0 || j < 0 || j >= picks.length) return;
+      [picks[i], picks[j]] = [picks[j], picks[i]];
+      drawXI();
+    };
     function drawXI() {
       const box = document.getElementById('xiBox'), top = document.getElementById('xiList')?.scrollTop || 0;
-      box.innerHTML = `<b class="text-sm text-white">Your Playing XI: ${picks.length}/11</b><p>Tap to remove or add. The numbers are your batting order.</p>
-        <div id="xiList" class="overflow-y-auto space-y-1 min-h-0">${[...roomData.teams[myTeamCode].squad].sort((a, b) => (picks.indexOf(a.id) + 1 || 99) - (picks.indexOf(b.id) + 1 || 99)).map(p => `<button onclick="toggleXI('${p.id}')" class="w-full flex justify-between gap-3 p-2.5 rounded-lg border text-left ${picks.includes(p.id) ? 'border-amber-500 bg-amber-500/10' : 'border-hairline'}"><span>${picks.includes(p.id) ? picks.indexOf(p.id) + 1 + '. ' : ''}${escapeHtml(p.name)}</span><span class="shrink-0">${p.role}${p.isOS ? ', OS' : ''}</span></button>`).join('')}</div>
+      box.innerHTML = `<b class="text-sm text-white">Your Playing XI: ${picks.length}/11</b><p>Tap a name to remove or add. Use the arrows to set your batting order.</p>
+        <div id="xiList" class="overflow-y-auto space-y-1 min-h-0">${[...roomData.teams[myTeamCode].squad].sort((a, b) => (picks.indexOf(a.id) + 1 || 99) - (picks.indexOf(b.id) + 1 || 99)).map(p => `<div class="flex gap-1"><button onclick="toggleXI('${p.id}')" class="flex-1 min-w-0 flex justify-between gap-3 p-2.5 rounded-lg border text-left ${picks.includes(p.id) ? 'border-amber-500 bg-amber-500/10' : 'border-hairline'}"><span>${picks.includes(p.id) ? picks.indexOf(p.id) + 1 + '. ' : ''}${escapeHtml(p.name)}</span><span class="shrink-0">${p.role}${p.isOS ? ', OS' : ''}</span></button>${picks.includes(p.id) ? [[-1, '▲', 'up'], [1, '▼', 'down']].map(([step, icon, word]) => `<button onclick="moveXI('${p.id}', ${step})" aria-label="Move ${escapeHtml(p.name)} ${word}" class="w-10 shrink-0 rounded-lg border border-hairline">${icon}</button>`).join('') : ''}</div>`).join('')}</div>
         <div class="grid grid-cols-3 gap-2"><button class="py-2 rounded-lg border border-hairline" onclick="document.getElementById('xiOverlay').remove()">Cancel</button><button class="py-2 rounded-lg border border-hairline" onclick="saveXI(true)">Auto pick</button><button class="py-2 rounded-lg bg-amber-500 text-black font-bold" onclick="saveXI()">Save</button></div>`;
       document.getElementById('xiList').scrollTop = top;
     }
