@@ -200,7 +200,24 @@
     @keyframes unroll { from { clip-path: inset(0 100% 0 0 round 12px); } to { clip-path: inset(0 0 0 0 round 12px); } }
     #pSearch { animation: unroll .45s ease-out; }
     @media (prefers-reduced-motion: reduce) { .tile, .play, #pSearch, #btnPlaceBid::after { animation: none !important; } }
+    /* ---- v4.3 fixes from video ---- */
+    html, body { overscroll-behavior: none; }
+    #activityFeed { max-height: 180px; overflow-y: auto; overscroll-behavior: contain; }
+    .stage { padding-bottom: 96px; }
+    html.rejoining #view-landing, html.rejoining #homeNav { display: none; }
+    html.rejoining main::before { content: "Rejoining your room…"; display: block; padding: 30vh 1rem; text-align: center; font-size: 1.3rem; font-weight: 800; color: #fff; }
   </style>
+<script>
+  (function () {
+    try {
+      var saved = JSON.parse(localStorage.getItem('iplRoom') || 'null');
+      var link = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+      if (!saved || (link && link !== saved.code)) return;
+      document.documentElement.classList.add('rejoining');
+      setTimeout(function () { document.documentElement.classList.remove('rejoining'); }, 9000);
+    } catch (e) {}
+  })();
+  </script>
 </head>
 <body class="min-h-screen flex flex-col bg-canvas text-slate-100 antialiased">
 
@@ -1060,12 +1077,13 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
 
     window.hostStartAuction = async () => {
       if (!isHost()) return;
+      if (notReady().length) return showToast(`Waiting for ${notReady().map(t => t.ownerName).join(', ')}`, 'info');
       const seed = Math.random().toString(36).slice(2);
-      PLAYER_POOL = arrange(seed);
       const teams = roomData.mode === 'mini' ? withRetained(roomData.teams) : roomData.teams;
+      PLAYER_POOL = arrange(seed);
       const i = nextIndex({ teams }, 0), first = PLAYER_POOL[i];
       if (!first) return;
-      await patchRoom({ status: 'auction', round2: null, seed, teams, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
+      await patchRoom({ status: 'auction', round2: null, cut: roomData.cut || [], seed, teams, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
         timerEndsAt: Date.now() + (roomData.timerDuration || 6) * 1000, feed: log(roomData, `Auction started! Now on block: ${first.name}`) });
     };
 
@@ -1416,6 +1434,10 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     });
     ['pointerleave', 'pointerup', 'pointercancel'].forEach(type => stageCard.addEventListener(type, () => stageCard.style.transform = ''));
 
+    window.addEventListener('beforeunload', e => {
+      if (roomData?.status === 'auction') { e.preventDefault(); e.returnValue = ''; }
+    });
+
     function applyTheme() {
       const theme = THEMES[myTeamCode], body = document.body;
       if ((body.dataset.team || '') === (theme ? myTeamCode : '')) return;
@@ -1443,7 +1465,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     soundBtn.className = 'hidden fixed bottom-3 right-3 z-30 px-3 py-2 rounded-full bg-surface border border-hairline text-xs font-bold text-slate-200';
     const soundLabel = () => soundBtn.textContent = muted ? 'Sound off' : 'Sound on';
     soundBtn.onclick = () => { muted = !muted; try { localStorage.setItem('iplMuted', muted ? '1' : '0'); } catch {} soundLabel(); };
-    soundLabel(); document.body.append(soundBtn);
+    soundLabel(); document.querySelector('.topline').append(soundBtn); soundBtn.classList.remove('fixed', 'bottom-3', 'right-3');
     function alerts() {
       const live = roomData?.status === 'auction';
       soundBtn.classList.toggle('hidden', !live);
@@ -1462,7 +1484,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (sec > 3) tone(880);
       else for (let i = 0; i < (sec === 1 ? 4 : 2); i++) tone(sec === 1 ? 1760 : 1320, i * (sec === 1 ? 0.18 : 0.35));
     }
-    setInterval(() => { document.body.dataset.view = document.querySelector('[id^="view-"]:not(.hidden)')?.id || ''; applyTheme(); squadHelper(); animate(); shareButton(); alerts(); saveHistory(); }, 150);
+    setInterval(() => { document.body.dataset.view = document.querySelector('[id^="view-"]:not(.hidden)')?.id || ''; if (roomData) document.documentElement.classList.remove('rejoining'); applyTheme(); squadHelper(); animate(); shareButton(); alerts(); seasonButton(); saveHistory(); }, 150);
 
     function timeLeft() {
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
@@ -1638,20 +1660,56 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     };
     const setTitle = name => name;
     // Sets stay in order; the room's seed shuffles the players inside each set.
-    // gives each franchise its retained players and remaining purse
+    // Mini balance: 'release' (default), 'real' or 'equal'
+    const releaseValue = tier => tier >= 9 ? 14 : tier >= 8.5 ? 9 : tier >= 8 ? 5 : 1;
+    const findPlayer = name => DEFAULT_POOL.find(p => p.name === name && !p.set.startsWith('Legends'));
+    function miniPlan(team) {
+      const [, money, names] = RETAINED.split('\n').find(l => l.startsWith(team.code + ':')).split(':');
+      const all = names.split(',').map(findPlayer).sort((x, y) => y.tier - x.tier), rule = roomData.miniRule || 'release';
+      let out = [], purse = Number(money);
+      if (rule === 'equal') { out = all.slice(12); purse = roomData.equalPurse || 60; }
+      else if (rule === 'release') {
+        if (team.ownerId.startsWith('bot_')) {
+          // bots drop their weakest until they have 8 open slots and about 30 Cr
+          for (let i = all.length - 1; i >= 0 && out.length < 10 && (25 - all.length + out.length < 8 || purse + out.reduce((n, p) => n + releaseValue(p.tier), 0) < 30); i--) out.push(all[i]);
+        } else out = all.filter(p => (roomData['rel_' + team.code] || []).includes(p.name));
+        purse += out.reduce((n, p) => n + releaseValue(p.tier), 0);
+      }
+      return { all, out, keep: all.filter(p => !out.includes(p)), purse: Number(purse.toFixed(2)) };
+    }
     function withRetained(teams) {
-      const out = { ...teams };
-      RETAINED.split('\n').forEach(line => {
-        const [code, purse, names] = line.split(':');
-        if (!out[code]) return;
-        const squad = names.split(',').map((name, n) => ({ ...DEFAULT_POOL.find(p => p.name === name && !p.set.startsWith('Legends')), id: `r${code}${n}`, price: 0, retained: true }));
-        out[code] = { ...out[code], purse: Number(purse), spent: 0, squad };
+      const out = {}, cut = [];
+      Object.entries(teams).forEach(([code, team]) => {
+        const plan = miniPlan(team);
+        cut.push(...plan.out.map(p => p.name));
+        out[code] = { ...team, purse: plan.purse, spent: 0, squad: plan.keep.map((p, n) => ({ ...p, id: `r${code}${n}`, price: 0, retained: true })) };
       });
+      roomData.cut = cut;   // released players go into the auction
       return out;
+    }
+    window.setMini = async (key, value) => { if (isHost() && roomData.status === 'lobby') await patchRoom({ [key]: value }); };
+    window.toggleRelease = async name => {
+      const team = roomData.teams[myTeamCode];
+      if (roomData.status !== 'lobby' || !team) return;
+      const list = roomData['rel_' + myTeamCode] || [];
+      if (!list.includes(name) && list.length >= 10) return showToast('You can release up to 10 players', 'info');
+      await patchRoom({ ['ready_' + myTeamCode]: false, ['rel_' + myTeamCode]: list.includes(name) ? list.filter(n => n !== name) : [...list, name] });
+    };
+    function renderMini() {
+      let box = document.getElementById('miniBox');
+      if (roomData.mode !== 'mini') return box?.remove();
+      if (!box) { box = document.createElement('div'); box.id = 'miniBox'; box.className = 'space-y-2 text-sm text-slate-300'; document.getElementById('btnStartAuction').before(box); }
+      const rule = roomData.miniRule || 'release', team = roomData.teams[myTeamCode], plan = team && miniPlan(team), field = 'w-full bg-canvas border border-hairline rounded-xl p-3 text-white';
+      const scroll = document.getElementById('relList')?.scrollTop || 0;
+      box.innerHTML = (isHost() ? `<select class="${field}" onchange="setMini('miniRule', this.value)">${[['release', 'Teams can release players'], ['real', 'Real squads and purses'], ['equal', 'Equal start: best 12 kept']].map(([v, t]) => `<option value="${v}" ${v === rule ? 'selected' : ''}>${t}</option>`).join('')}</select>` : '') +
+        (isHost() && rule === 'equal' ? `<select class="${field}" onchange="setMini('equalPurse', Number(this.value))">${[40, 60, 80, 100].map(v => `<option value="${v}" ${v === (roomData.equalPurse || 60) ? 'selected' : ''}>₹${v} Cr each</option>`).join('')}</select>` : '') +
+        (plan ? `<p><b>Your start:</b> ${plan.keep.length} players, ${fmtCr(plan.purse)}, ${25 - plan.keep.length} open slots</p>` : '') +
+        (plan && rule === 'release' ? `<p class="text-slate-400">Tap to release (up to 10). Values are game estimates.</p><div id="relList" class="max-h-64 overflow-y-auto space-y-1">${plan.all.map(p => `<button onclick="toggleRelease(this.dataset.n)" data-n="${escapeHtml(p.name)}" class="w-full flex justify-between gap-2 p-2.5 rounded-lg border ${plan.out.includes(p) ? 'border-red-500 text-red-300' : 'border-hairline'}"><span>${escapeHtml(p.name)}</span><span>${plan.out.includes(p) ? 'Released, ' : ''}+${fmtCr(releaseValue(p.tier))}</span></button>`).join('')}</div>` : '');
+      if (scroll) document.getElementById('relList').scrollTop = scroll;
     }
 
     function arrange(seed) {
-      const mode = roomData?.mode || 'mega', pool = mode === 'mini' ? MINI_POOL : DEFAULT_POOL.filter(p => mode === 'both' || p.set.startsWith('Legends') === (mode === 'legends'));
+      const mode = roomData?.mode || 'mega', released = (roomData?.cut || []).map((name, n) => ({ ...findPlayer(name), id: 'c' + n, set: 'Released players' })), pool = mode === 'mini' ? [...released, ...MINI_POOL] : DEFAULT_POOL.filter(p => mode === 'both' || p.set.startsWith('Legends') === (mode === 'legends'));
       if (!seed) return pool;
       const again = (roomData?.round2 || []).map(id => ({ ...pool.find(p => p.id === id), set: 'Unsold round' }));
       const rank = id => [...(seed + id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -1749,12 +1807,117 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     manage.className = 'w-full mt-2 py-2.5 rounded-xl border border-hairline text-xs font-bold text-slate-200';
     document.getElementById('hostControlsBar').append(manage);
 
+    // ready check: every person except the host
+    const notReady = () => Object.values(roomData.teams).filter(t => !t.ownerId.startsWith('bot_') && t.ownerId !== roomData.hostId && !roomData['ready_' + t.code]);
+    window.toggleReady = () => patchRoom({ ['ready_' + myTeamCode]: !roomData['ready_' + myTeamCode] });
+    function renderReady() {
+      let box = document.getElementById('readyBox');
+      if (!box) { box = document.createElement('div'); box.id = 'readyBox'; box.className = 'text-center text-sm font-bold text-slate-300'; document.getElementById('btnStartAuction').before(box); }
+      const waiting = notReady(), on = roomData['ready_' + myTeamCode];
+      box.innerHTML = isHost() ? (waiting.length ? `Not ready: ${waiting.map(t => escapeHtml(t.ownerName)).join(', ')}` : 'Everyone is ready')
+        : roomData.teams[myTeamCode] ? `<button onclick="toggleReady()" class="w-full py-3 rounded-xl ${on ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-black'}">${on ? 'Ready ✓ (tap to undo)' : 'I am ready'}</button>` : '';
+      document.getElementById('btnStartAuction').style.opacity = waiting.length ? '.5' : '';
+    }
+
+    // ---- simulated season ----
+    function ratings(team) {
+      const xi = evaluateTeamSmart(team).playingXI;
+      const isBowler = p => ['Fast Bowler', 'Spinner', 'All-Rounder'].includes(p.role);
+      const bats = [...xi].sort((a, b) => (/Bowler|Spinner/.test(a.role) ? 1 : 0) - (/Bowler|Spinner/.test(b.role) ? 1 : 0));
+      let bowls = xi.filter(isBowler).sort((a, b) => b.tier - a.tier).slice(0, 6);
+      if (bowls.length < 5) bowls = [...bowls, ...xi.filter(p => !bowls.includes(p)).slice(0, 5 - bowls.length).map(p => ({ ...p, tier: 6 }))];
+      const avg = list => list.reduce((n, p) => n + p.tier, 0) / list.length;
+      return { code: team.code, bats, bowls, bat: avg(bats.slice(0, 7)), bowl: avg(bowls.slice(0, 5)) };
+    }
+    function innings(batting, bowling, target, points) {
+      let runs = 0, wickets = 0, striker = 0, other = 1, next = 2, balls = 0;
+      const overs = [], edge = (batting.bat - bowling.bowl) * 0.12;
+      while (balls < 120 && wickets < 10 && runs <= target) {
+        const bowler = bowling.bowls[Math.floor(balls / 6) % bowling.bowls.length], batter = batting.bats[striker];
+        const skill = edge + (batter.tier - bowler.tier) * 0.05;
+        if (balls % 6 === 0) overs.push(0);
+        balls++;
+        if (Math.random() < Math.max(0.02, 0.052 - skill * 0.022)) {
+          wickets++; points[bowler.name] = (points[bowler.name] || 0) + 22; striker = next++;
+        } else {
+          const roll = Math.random() - skill * 0.09;
+          const run = roll < 0.055 ? 6 : roll < 0.175 ? 4 : roll < 0.19 ? 3 : roll < 0.27 ? 2 : roll < 0.67 ? 1 : 0;
+          runs += run; overs[overs.length - 1] += run; points[batter.name] = (points[batter.name] || 0) + run;
+          if (run % 2) [striker, other] = [other, striker];
+        }
+        if (balls % 6 === 0) [striker, other] = [other, striker];
+      }
+      return { runs, wickets, balls, overs: overs.join(', ') };
+    }
+    function playMatch(a, b, label) {
+      const [first, second] = Math.random() < 0.5 ? [a, b] : [b, a], points = {};
+      const x = innings(first, second, 999, points), y = innings(second, first, x.runs, points);
+      const winner = y.runs > x.runs ? second : y.runs < x.runs ? first : (Math.random() < 0.5 ? first : second);
+      const star = [...winner.bats, ...winner.bowls].sort((p, q) => (points[q.name] || 0) - (points[p.name] || 0))[0].name;
+      return { label, a: first.code, b: second.code, x, y, tie: x.runs === y.runs, winner: winner.code, star };
+    }
+    // chance of a winning, from 200 trial matches
+    const odds = (a, b) => { let won = 0; for (let i = 0; i < 200; i++) if (playMatch(a, b, '').winner === a.code) won++; return Math.round(won / 2); };
+    const playable = () => Object.values(roomData.teams).filter(t => t.squad.length >= 11);
+    window.playSeason = async () => {
+      if (!isHost() || roomData.season || playable().length < 2) return;
+      const teams = playable().map(ratings), by = code => teams.find(t => t.code === code), matches = [];
+      const table = teams.map(t => ({ code: t.code, played: 0, won: 0, diff: 0 })), row = code => table.find(r => r.code === code);
+      for (let round = 0; round < (teams.length <= 3 ? 2 : 1); round++)
+        teams.forEach((a, i) => teams.slice(i + 1).forEach(b => {
+          const m = playMatch(a, b, 'League'); matches.push(m);
+          [m.a, m.b].forEach(code => row(code).played++); row(m.winner).won++;
+          const margin = m.x.runs / 20 - m.y.runs / (m.y.balls / 6);
+          row(m.a).diff += margin; row(m.b).diff -= margin;
+        }));
+      table.forEach(r => r.diff = Number((r.diff / r.played).toFixed(2)));
+      table.sort((p, q) => q.won - p.won || q.diff - p.diff);
+      const knockout = (a, b, label) => { const m = playMatch(by(a), by(b), label); matches.push(m); return [m.winner, m.winner === a ? b : a]; };
+      let champion;
+      if (table.length >= 4) {
+        const [w1, l1] = knockout(table[0].code, table[1].code, 'Qualifier 1');
+        const [e] = knockout(table[2].code, table[3].code, 'Eliminator');
+        const [q] = knockout(l1, e, 'Qualifier 2');
+        champion = knockout(w1, q, 'Final')[0];
+      } else champion = knockout(table[0].code, table[1].code, 'Final')[0];
+      await patchRoom({ season: { table, matches, champion } });
+      window.showSeason();
+    };
+    window.showSeason = () => {
+      const season = roomData?.season;
+      document.getElementById('seasonPanel')?.remove();
+      if (!season) return;
+      const o = document.createElement('div'); o.id = 'seasonPanel'; o.className = 'fixed inset-0 z-40 bg-black/85 flex items-center justify-center p-3';
+      o.innerHTML = `<div class="w-full max-w-lg max-h-full overflow-y-auto space-y-3 bg-surface border border-hairline rounded-2xl p-4 text-sm text-slate-300">
+        <div class="text-center"><p>Simulated season champion</p><p class="text-4xl font-extrabold text-amber-400">${season.champion}</p></div>
+        <table class="w-full text-center"><tr class="text-slate-400"><th class="text-left">Team</th><th>Played</th><th>Won</th><th>Points</th><th>Run rate +/-</th></tr>${season.table.map(r => `<tr><td class="text-left font-bold text-white">${r.code}</td><td>${r.played}</td><td>${r.won}</td><td>${r.won * 2}</td><td>${r.diff}</td></tr>`).join('')}</table>
+        ${[...season.matches].reverse().map(m => `<details class="rounded-xl border border-hairline p-3"><summary><b class="text-white">${m.label}:</b> ${m.a} ${m.x.runs}/${m.x.wickets} v ${m.b} ${m.y.runs}/${m.y.wickets}, <b>${m.winner} won${m.tie ? ' the tie-break' : ''}</b></summary><p class="mt-2">Star: ${escapeHtml(m.star)}</p><p>${m.a} by over: ${m.x.overs}</p><p>${m.b} by over: ${m.y.overs}</p></details>`).join('')}
+        <button class="w-full py-3 rounded-xl border border-hairline" onclick="document.getElementById('seasonPanel').remove()">Close</button></div>`;
+      document.body.append(o);
+    };
+    let oddsKey = '', oddsHtml = '';
+    function seasonButton() {
+      let box = document.getElementById('seasonBox');
+      if (roomData?.status !== 'results') { document.getElementById('seasonPanel')?.remove(); return box?.remove(); }
+      if (!box) { box = document.createElement('div'); box.id = 'seasonBox'; box.className = 'space-y-2 text-center text-sm text-slate-300'; document.getElementById('view-results').prepend(box); }
+      const teams = playable(), key = JSON.stringify([isHost(), !!roomData.season, teams.map(t => [t.code, t.xi, t.squad.length])]);
+      if (key === oddsKey && box.innerHTML) return;
+      oddsKey = key;
+      const mine = teams.find(t => t.code === myTeamCode);
+      oddsHtml = !roomData.season && mine && teams.length > 1 ? '<p>Your chances: ' + teams.filter(t => t !== mine).map(t => `v ${t.code} ${odds(ratings(mine), ratings(t))}%`).join(', ') + '</p>' : '';
+      box.innerHTML = oddsHtml + (roomData.season ? '<button onclick="showSeason()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-bold">View season</button>'
+        : teams.length < 2 ? '<p>A season needs two teams with 11 or more players.</p>'
+        : isHost() ? '<button onclick="playSeason()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-bold">Play season</button>' : '<p>Waiting for the host to play the season.</p>');
+    }
+
     function renderExtras() {
       let box = document.getElementById('lobbyExtras');
       if (!box) {
         box = document.createElement('div'); box.id = 'lobbyExtras'; box.className = 'space-y-2 text-xs text-slate-300';
         document.getElementById('btnStartAuction').before(box);
       }
+      renderMini();
+      renderReady();
       if (!isHost()) { box.innerHTML = ''; return; }
       const all = Object.values(roomData.teams), bots = all.filter(t => t.ownerId.startsWith('bot_')).length;
       const legendsOn = roomData.legends === true;
