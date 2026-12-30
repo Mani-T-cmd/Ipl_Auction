@@ -206,6 +206,23 @@
     .stage { padding-bottom: 96px; }
     html.rejoining #view-landing, html.rejoining #homeNav { display: none; }
     html.rejoining main::before { content: "Rejoining your room…"; display: block; padding: 30vh 1rem; text-align: center; font-size: 1.3rem; font-weight: 800; color: #fff; }
+    .bump { animation: bump .25s ease-out; }
+    @keyframes bump { from { opacity: .35; transform: translateY(6px); } }
+    @media (prefers-reduced-motion: reduce) { .bump { animation: none; } }
+    /* background only: one jersey colour, with a faint trim colour */
+    body, body[data-team] { background: #070b16 !important; }
+    body::before { background:
+      radial-gradient(120% 75% at 50% 0%, color-mix(in srgb, var(--j1, #27458a) 48%, transparent), transparent 75%),
+      radial-gradient(60% 40% at 100% 100%, color-mix(in srgb, var(--j2, #27458a) 22%, transparent), transparent 75%),
+      color-mix(in srgb, var(--j1, #27458a) 14%, #070b16) !important; }
+    #landingFranchiseGrid { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: .45rem !important; }
+    #landingFranchiseGrid .tile { min-height: 44px; padding: .4rem .2rem; text-align: center; border-radius: 12px !important; }
+    #landingFranchiseGrid .tile b { font-size: .9rem; } #landingFranchiseGrid .tile small { display: none; }
+    #landingFranchiseGrid .tile[data-on="true"] { box-shadow: 0 0 12px var(--c); }
+    #playerStats { overflow-x: auto; margin: .4rem 0 .8rem; font-size: .8rem; font-variant-numeric: tabular-nums; }
+    #playerStats table { width: 100%; border-collapse: collapse; }
+    #playerStats th, #playerStats td { padding: .35rem .25rem; text-align: right; border-bottom: 1px solid #ffffff1f; }
+    #playerStats th:first-child { text-align: left; }
   </style>
 <script>
   (function () {
@@ -1136,6 +1153,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
 
       let disabledReason = '';
       if (!myTeam) disabledReason = 'You are watching';
+      else if (isOut()) disabledReason = 'You passed';
       else if (roomData.paused) disabledReason = 'Auction is paused by Host';
       else if (roomData.highestBidderTeam === myTeamCode) disabledReason = 'You already hold the highest bid';
       else if (myTeam.purse < nextBid) disabledReason = 'Insufficient purse for next bid';
@@ -1146,7 +1164,6 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (bidding) document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       reasonEl.textContent = disabledReason;
       if (disabledReason) document.getElementById('btnBidLabel').textContent = disabledReason;
-      document.getElementById('btnFinish').classList.toggle('hidden', Boolean(unsubscribeRoom));
       reasonEl.classList.toggle('hidden', !disabledReason);
 
       // Host Controls
@@ -1259,17 +1276,13 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (lot !== botLot) { botLot = lot; botLimits = {}; }
       for (let i = 0; i < 300; i++) {
         const price = priceNow(roomData, p);
-        const keen = Object.values(roomData.teams).filter(t => t.ownerId.startsWith('bot_') && t.code !== roomData.highestBidderTeam && !blockReason(t, p, price) && price <= (botLimits[t.code] ??= botLimit(t, p)));
+        const keen = Object.values(roomData.teams).filter(t => (t.ownerId.startsWith('bot_') || (autoPilot && t.code === myTeamCode)) && t.code !== roomData.highestBidderTeam && !blockReason(t, p, price) && price <= (botLimits[t.code] ??= botLimit(t, p)));
         if (!keen.length) break;
         const t = keen[Math.floor(Math.random() * keen.length)];
         await bidFor(t.code, t.ownerName);
       }
       await settle(index, 'sold');
     };
-    const finish = document.createElement('button');
-    finish.id = 'btnFinish'; finish.textContent = 'Fast forward: finish this player'; finish.onclick = () => window.finishPlayer();
-    finish.className = 'w-full mt-2 py-2.5 rounded-xl bg-amber-500 text-black text-xs font-bold';
-    document.getElementById('hostControlsBar').append(finish);
 
     // colours for the chosen franchise: [main, text on main, readable text on dark]
     const THEMES = { CSK: ['#F9CD05', '#111827', '#F9CD05'], MI: ['#004BA0', '#FFFFFF', '#5B9BE8'], RCB: ['#D1171B', '#FFFFFF', '#F4686B'],
@@ -1278,6 +1291,23 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     FRANCHISES.forEach(f => f.color = THEMES[f.code][2]);
     // squad helper under the bid button
     let helperText = '', shown = {};
+    // IPL career and IPL 2026 figures, from Cricsheet ball-by-ball data
+    const STATS = {"Yuvraj Singh":[[132,2754,83,"25.7","129.8",36,"7.44"],null],"AB de Villiers":[[183,5207,133,"42.7","151.8",0,"-"],null],"MS Dhoni":[[277,5454,84,"39.2","137.4",0,"-"],null],"RP Singh":[[82,52,10,"3.7","68.4",90,"7.90"],null],"R Ashwin":[[219,835,50,"13.7","118.1",187,"7.20"],null],"Harbhajan Singh":[[163,833,64,"17.0","137.9",150,"7.08"],null],"Imran Tahir":[[59,33,13,"8.2","89.2",82,"7.76"],null],"JP Duminy":[[83,2048,78,"42.7","124.5",23,"7.38"],null],"Jasprit Bumrah":[[158,75,16,"10.7","87.2",187,"7.34"],[13,7,5,"7.0","100.0",4,"8.37"]],"Virat Kohli":[[282,9364,113,"40.9","134.9",4,"8.80"],[16,675,105,"56.2","165.8",0,"-"]],"Suryakumar Yadav":[[179,4581,103,"34.4","148.5",0,"8.00"],[13,270,60,"20.8","147.5",0,"-"]],"Rashid Khan":[[153,635,79,"13.8","156.4",179,"7.28"],[17,50,24,"12.5","122.0",21,"9.08"]],"Travis Head":[[53,1556,102,"33.1","170.1",3,"11.25"],[15,410,76,"27.3","170.1",1,"7.00"]],"Heinrich Klaasen":[[64,2104,105,"42.9","166.7",0,"-"],[15,624,69,"48.0","160.0",0,"-"]],"Shreyas Iyer":[[147,4233,101,"35.9","136.8",0,"7.00"],[14,498,101,"55.3","168.8",0,"-"]],"Jos Buttler":[[138,4647,124,"40.4","149.7",0,"-"],[17,526,60,"37.6","152.5",0,"-"]],"Ravindra Jadeja":[[267,3526,77,"29.6","130.6",180,"7.71"],[14,266,45,"66.5","135.0",10,"8.39"]],"Hardik Pandya":[[162,2964,91,"28.5","146.4",82,"9.36"],[10,206,40,"22.9","138.3",4,"11.43"]],"Sunil Narine":[[201,1820,109,"18.6","165.3",210,"6.78"],[13,40,24,"13.3","125.0",15,"6.65"]],"Mitchell Starc":[[58,111,29,"10.1","91.7",76,"8.79"],[6,0,0,"0.0","0.0",11,"10.18"]],"Sai Sudharsan":[[57,2515,108,"49.3","149.2",0,"-"],[17,722,100,"45.1","158.0",0,"-"]],"Shubman Gill":[[134,4598,129,"41.4","142.1",0,"-"],[16,732,104,"45.8","163.0",0,"-"]],"Yashasvi Jaiswal":[[82,2593,124,"34.1","152.8",0,"36.00"],[16,427,77,"30.5","152.5",0,"-"]],"Tilak Varma":[[68,1858,101,"37.2","144.7",0,"7.64"],[14,359,101,"29.9","145.9",0,"-"]],"Cameron Green":[[43,1029,100,"39.6","151.1",23,"9.44"],[14,322,79,"35.8","145.7",7,"10.64"]],"Tim David":[[66,1151,70,"33.9","177.1",0,"18.00"],[16,305,70,"33.9","188.3",0,"18.00"]],"Aiden Markram":[[69,1671,68,"30.4","135.4",6,"9.61"],[12,231,45,"25.7","137.5",0,"13.83"]],"Rinku Singh":[[72,1398,83,"34.1","146.2",0,"-"],[14,299,83,"59.8","150.3",0,"-"]],"Rajat Patidar":[[57,1612,112,"34.3","164.5",0,"-"],[15,501,93,"41.8","192.7",0,"-"]],"Ruturaj Gaikwad":[[85,2839,108,"39.4","135.6",0,"-"],[14,337,74,"28.1","123.4",0,"-"]],"Axar Patel":[[177,2089,66,"22.2","133.7",139,"7.41"],[14,173,56,"17.3","131.1",11,"8.18"]],"Abhishek Sharma":[[92,2379,141,"29.7","171.3",11,"9.04"],[15,563,135,"40.2","204.7",0,"10.14"]],"Mitchell Santner":[[35,136,22,"17.0","110.6",30,"7.51"],[4,26,18,"-","136.8",5,"8.93"]],"Liam Livingstone":[[51,1066,94,"26.0","155.2",13,"9.02"],[2,15,14,"7.5","60.0",0,"-"]],"Marco Jansen":[[49,192,34,"12.8","110.3",45,"9.63"],[13,51,20,"12.8","113.3",9,"10.20"]],"Mitchell Marsh":[[68,1855,117,"33.1","148.5",37,"8.52"],[13,563,111,"46.9","163.2",0,"-"]],"Will Jacks":[[28,602,100,"28.7","158.8",10,"9.86"],[7,139,46,"27.8","182.9",2,"10.64"]],"Rachin Ravindra":[[18,413,65,"25.8","143.9",0,"3.50"],null],"Wanindu Hasaranga":[[37,81,18,"5.4","92.0",46,"8.41"],null],"Nicholas Pooran":[[104,2527,87,"31.6","163.8",0,"-"],[14,234,63,"16.7","127.2",0,"-"]],"Phil Salt":[[40,1258,89,"34.0","174.5",0,"-"],[6,202,78,"33.7","168.3",0,"-"]],"Rishabh Pant":[[139,3879,128,"34.9","146.7",0,"-"],[14,313,68,"34.8","137.9",0,"-"]],"Sanju Samson":[[190,5181,119,"32.8","141.1",0,"-"],[14,477,115,"43.4","165.6",0,"-"]],"KL Rahul":[[160,5828,152,"46.6","139.2",0,"-"],[14,593,152,"45.6","174.4",0,"-"]],"Finn Allen":[[11,349,100,"34.9","214.1",0,"-"],[11,349,100,"34.9","214.1",0,"-"]],"Josh Inglis":[[17,544,85,"38.9","173.2",0,"-"],[5,266,85,"53.2","186.0",0,"-"]],"Dhruv Jurel":[[57,1195,81,"33.2","154.2",0,"-"],[16,515,81,"36.8","154.7",0,"-"]],"Ishan Kishan":[[134,3600,106,"31.3","143.5",0,"24.00"],[15,602,91,"43.0","182.4",0,"-"]],"Trent Boult":[[124,93,17,"10.3","109.4",145,"8.49"],[5,8,7,"8.0","200.0",2,"11.63"]],"Jofra Archer":[[68,326,32,"13.6","144.9",84,"8.22"],[16,64,32,"10.7","136.2",25,"9.32"]],"Pat Cummins":[[80,642,66,"20.1","152.5",87,"8.89"],[8,30,19,"10.0","157.9",8,"9.59"]],"Arshdeep Singh":[[97,32,10,"5.3","68.1",111,"9.19"],[14,1,1,"-","100.0",14,"10.21"]],"Matheesha Pathirana":[[33,0,"-","-","-",47,"8.66"],[1,0,"-","-","-",0,"6.75"]],"Mohammed Shami":[[132,115,21,"6.1","103.6",145,"8.67"],[13,31,12,"6.2","140.9",12,"9.00"]],"Josh Hazlewood":[[52,19,7,"19.0","63.3",72,"8.62"],[13,0,0,"0.0","0.0",15,"9.59"]],"Prasidh Krishna":[[78,15,6,"7.5","48.4",90,"8.99"],[12,6,6,"-","85.7",16,"10.44"]],"Bhuvneshwar Kumar":[[206,354,27,"10.1","93.9",227,"7.71"],[16,34,15,"-","130.8",29,"7.95"]],"Mohammed Siraj":[[125,117,14,"10.6","84.2",128,"8.78"],[17,5,5,"2.5","31.2",19,"9.06"]],"Kuldeep Yadav":[[111,210,35,"15.0","83.0",112,"8.26"],[12,9,4,"4.5","42.9",10,"10.30"]],"Varun Chakravarthy":[[94,31,10,"7.8","58.5",111,"7.72"],[11,5,5,"2.5","83.3",11,"8.78"]],"Yuzvendra Chahal":[[189,37,8,"6.2","43.0",233,"8.05"],[14,0,"-","-","-",12,"9.39"]],"Noor Ahmad":[[51,31,8,"2.8","53.4",61,"8.17"],[14,11,8,"3.7","47.8",13,"8.39"]],"Akeal Hosein":[[8,21,16,"-","161.5",9,"8.30"],[7,5,3,"-","166.7",8,"8.03"]],"Ravi Bishnoi":[[86,45,13,"4.1","65.2",83,"8.36"],[9,0,0,"0.0","0.0",11,"9.88"]],"Rahul Chahar":[[80,129,25,"8.6","104.0",75,"7.78"],[1,0,"-","-","-",0,"11.50"]],"R Sai Kishore":[[28,18,13,"6.0","112.5",33,"8.99"],[3,0,"-","-","-",1,"11.50"]],"Vaibhav Sooryavanshi":[[23,1028,103,"44.7","229.0",0,"-"],[16,776,103,"48.5","237.3",0,"-"]],"Priyansh Arya":[[31,839,103,"28.0","192.0",0,"-"],[13,364,93,"28.0","211.6",0,"-"]],"Ayush Mhatre":[[13,441,94,"36.8","183.8",0,"-"],[6,201,73,"40.2","177.9",0,"-"]],"Angkrish Raghuvanshi":[[35,885,82,"36.9","145.6",0,"-"],[13,422,82,"52.8","146.5",0,"-"]],"Ayush Badoni":[[66,1178,74,"26.2","140.9",4,"9.22"],[10,215,54,"21.5","152.5",0,"14.00"]],"Naman Dhir":[[37,710,62,"27.3","164.0",0,"8.77"],[14,318,57,"26.5","147.2",0,"-"]],"Akshat Raghuwanshi":[[3,29,18,"14.5","116.0",0,"-"],[3,29,18,"14.5","116.0",0,"-"]],"Aniket Verma":[[24,315,74,"22.5","160.7",0,"-"],[10,79,43,"15.8","146.3",0,"-"]],"Shashank Singh":[[54,905,68,"37.7","161.6",5,"9.33"],[12,132,56,"22.0","188.6",4,"8.80"]],"Abdul Samad":[[71,859,45,"19.5","148.6",2,"13.16"],[8,116,37,"19.3","131.8",0,"36.00"]],"Anukul Roy":[[25,78,29,"9.8","121.9",15,"8.90"],[14,52,29,"13.0","133.3",9,"9.61"]],"Arjun Tendulkar":[[6,18,13,"18.0","128.6",4,"9.28"],[1,5,5,"-","100.0",1,"9.00"]],"Arshin Kulkarni":[[4,26,17,"6.5","78.8",0,"-"],[2,17,17,"8.5","68.0",0,"-"]],"Ashutosh Sharma":[[32,564,66,"29.7","168.9",0,"-"],[8,171,39,"34.2","181.9",0,"-"]],"Auqib Nabi":[[5,14,10,"14.0","350.0",0,"11.46"],[5,14,10,"14.0","350.0",0,"11.46"]],"Donovan Ferreira":[[18,326,69,"27.2","170.7",1,"13.67"],[15,317,69,"35.2","179.1",1,"13.67"]],"Harpreet Brar":[[51,249,29,"20.8","120.9",37,"8.00"],[2,5,5,"-","166.7",2,"7.50"]],"Prabhsimran Singh":[[66,1815,103,"29.3","156.3",0,"-"],[14,510,80,"42.5","168.9",0,"-"]],"Urvil Patel":[[10,197,65,"19.7","205.2",0,"-"],[7,129,65,"18.4","201.6",0,"-"]],"Anuj Rawat":[[24,318,66,"22.7","119.1",0,"-"],null],"Kartik Sharma":[[11,295,71,"32.8","136.6",0,"-"],[11,295,71,"32.8","136.6",0,"-"]],"Kumar Kushagra":[[5,21,18,"5.2","100.0",0,"-"],[1,18,18,"18.0","128.6",0,"-"]],"Mukul Choudhary":[[10,170,54,"28.3","141.7",0,"-"],[10,170,54,"28.3","141.7",0,"-"]],"Salil Arora":[[14,156,35,"22.3","159.2",0,"-"],[14,156,35,"22.3","159.2",0,"-"]],"Vishnu Vinod":[[7,71,30,"11.8","109.2",0,"-"],[1,15,15,"-","187.5",0,"-"]],"Anshul Kamboj":[[25,74,19,"24.7","142.3",31,"9.97"],[14,58,19,"58.0","152.6",21,"10.53"]],"Prince Yadav":[[20,5,4,"-","45.5",19,"9.14"],[14,0,0,"-","0.0",16,"8.83"]],"Vaibhav Arora":[[43,10,2,"2.5","37.0",47,"9.74"],[11,1,1,"-","33.3",11,"10.26"]],"Abhinandan Singh":[[3,0,"-","-","-",3,"12.62"],[3,0,"-","-","-",3,"12.62"]],"Akash Singh":[[12,0,"-","-","-",13,"9.86"],[2,0,"-","-","-",4,"11.43"]],"Arshad Khan":[[27,147,58,"21.0","148.5",18,"11.06"],[8,23,15,"23.0","209.1",6,"9.92"]],"Ashok Sharma":[[6,1,1,"-","25.0",6,"10.86"],[6,1,1,"-","25.0",6,"10.86"]],"Ashwani Kumar":[[10,1,1,"-","16.7",17,"10.95"],[3,1,1,"-","16.7",6,"10.20"]],"Brijesh Sharma":[[13,2,1,"-","50.0",14,"9.89"],[13,2,1,"-","50.0",14,"9.89"]],"Digvesh Rathi":[[23,3,2,"3.0","37.5",19,"9.08"],[10,2,2,"-","40.0",5,"10.18"]],"Suyash Sharma":[[39,0,"-","-","-",27,"8.89"],[12,0,"-","-","-",9,"9.21"]],"Harsh Dubey":[[11,13,9,"6.5","144.4",13,"10.19"],[8,13,9,"6.5","144.4",8,"10.36"]],"M Siddharth":[[9,0,"-","-","-",9,"9.13"],[4,0,"-","-","-",6,"9.67"]],"Manav Suthar":[[5,1,1,"1.0","50.0",2,"11.75"],[4,0,"-","-","-",2,"11.33"]],"Prashant Solanki":[[2,0,"-","-","-",2,"6.33"],null],"Raghu Sharma":[[6,0,"-","-","-",1,"8.67"],[6,0,"-","-","-",1,"8.67"]],"Shreyas Gopal":[[52,180,24,"15.0","106.5",52,"8.17"],null],"Yash Raj Punja":[[8,0,"-","-","-",9,"9.30"],[8,0,"-","-","-",9,"9.30"]],"Zeeshan Ansari":[[10,0,"-","-","-",6,"9.84"],null],"Rohit Sharma":[[281,7334,109,"30.2","132.9",15,"8.02"],[9,283,84,"35.4","157.2",0,"-"]],"Dewald Brevis":[[27,606,57,"25.2","146.0",1,"16.00"],[11,151,44,"18.9","128.0",0,"-"]],"Devdutt Padikkal":[[90,2270,101,"27.0","133.1",0,"-"],[16,464,61,"33.1","168.7",0,"-"]],"David Miller":[[152,3288,101,"36.5","139.4",0,"-"],[11,211,51,"35.2","154.0",0,"-"]],"Shimron Hetmyer":[[94,1566,75,"28.0","149.3",0,"-"],[8,78,22,"13.0","113.0",0,"-"]],"Glenn Phillips":[[14,132,25,"12.0","121.1",2,"8.00"],[6,67,25,"16.8","124.1",0,"-"]],"Rovman Powell":[[39,555,67,"23.1","142.3",1,"11.67"],[11,190,40,"47.5","134.8",0,"-"]],"Jason Holder":[[57,324,47,"12.5","123.2",70,"8.58"],[11,65,23,"13.0","125.0",17,"7.57"]],"Shivam Dube":[[92,2129,95,"31.8","145.4",6,"10.79"],[13,270,47,"38.6","158.8",1,"12.80"]],"Azmatullah Omarzai":[[20,151,38,"15.1","149.5",15,"9.63"],[3,52,38,"26.0","192.6",3,"9.36"]],"Sam Curran":[[64,997,88,"24.9","136.4",59,"9.74"],null],"Venkatesh Iyer":[[68,1677,104,"31.6","142.0",3,"10.59"],[7,209,73,"52.2","186.6",0,"-"]],"Krunal Pandya":[[158,1982,86,"24.2","133.8",107,"7.57"],[16,226,73,"37.7","145.8",14,"8.42"]],"Nitish Kumar Reddy":[[42,787,76,"29.1","145.5",13,"10.65"],[14,302,56,"30.2","171.6",8,"10.42"]],"Cooper Connolly":[[14,491,107,"44.6","163.1",0,"-"],[14,491,107,"44.6","163.1",0,"-"]],"Washington Sundar":[[83,888,55,"21.7","135.4",40,"7.77"],[17,377,55,"37.7","150.2",1,"9.16"]],"Marcus Stoinis":[[123,2242,124,"29.1","147.5",46,"9.93"],[13,216,62,"36.0","180.0",2,"12.51"]],"Tim Seifert":[[6,45,21,"7.5","109.8",0,"-"],[3,19,19,"6.3","105.6",0,"-"]],"Jitesh Sharma":[[71,1107,85,"23.1","152.5",0,"-"],[16,116,23,"12.9","122.1",0,"-"]],"Tom Banton":[[2,18,10,"9.0","90.0",0,"-"],null],"Quinton de Kock":[[118,3444,140,"31.9","134.9",0,"-"],[3,132,112,"66.0","163.0",0,"-"]],"Ryan Rickelton":[[26,836,123,"34.8","168.2",0,"-"],[12,448,123,"40.7","186.7",0,"-"]],"Rahul Tripathi":[[100,2291,93,"27.3","137.8",0,"12.00"],null],"Kagiso Rabada":[[101,262,44,"14.6","109.6",148,"8.80"],[17,47,23,"23.5","123.7",29,"9.68"]],"Jacob Duffy":[[6,0,"-","-","-",9,"10.96"],[6,0,"-","-","-",9,"10.96"]],"Lungi Ngidi":[[28,4,3,"2.0","44.4",42,"8.41"],[12,4,3,"2.0","57.1",13,"8.23"]],"Harshal Patel":[[123,280,36,"10.0","117.6",151,"8.92"],[5,10,6,"5.0","111.1",0,"10.83"]],"Harshit Rana":[[33,59,34,"9.8","105.4",40,"9.51"],null],"Kyle Jamieson":[[15,77,16,"19.2","105.5",16,"10.12"],[2,12,12,"12.0","92.3",2,"12.86"]],"Mayank Yadav":[[10,5,5,"5.0","100.0",9,"10.15"],[4,5,5,"5.0","100.0",0,"11.38"]],"Khaleel Ahmed":[[76,2,1,"0.4","22.2",91,"8.96"],[5,0,"-","-","-",2,"8.67"]],"T Natarajan":[[74,4,3,"-","57.1",72,"9.21"],[10,1,1,"-","50.0",5,"11.18"]],"Mukesh Kumar":[[42,10,6,"10.0","55.6",42,"10.59"],[10,0,"-","-","-",6,"11.27"]],"Madhav Tiwari":[[5,21,18,"21.0","175.0",4,"8.70"],[3,18,18,"-","225.0",4,"8.70"]],"R Smaran":[[6,19,9,"6.3","76.0",0,"-"],[6,19,9,"6.3","76.0",0,"-"]],"Shubham Dubey":[[20,220,34,"22.0","153.8",0,"-"],[7,81,31,"20.2","139.7",0,"-"]],"Tripurana Vijay":[[1,0,"-","-","-",0,"14.50"],[1,0,"-","-","-",0,"14.50"]],"Lhuan-dre Pretorius":[[2,7,7,"7.0","87.5",0,"-"],[2,7,7,"7.0","87.5",0,"-"]],"Musheer Khan":[[1,0,0,"0.0","0.0",1,"13.50"],null],"Nishant Sindhu":[[8,63,22,"12.6","126.0",0,"-"],[8,63,22,"12.6","126.0",0,"-"]],"Ramandeep Singh":[[38,299,35,"18.7","145.9",7,"10.07"],[8,82,35,"16.4","120.6",1,"11.62"]],"Sameer Rizvi":[[25,424,90,"30.3","144.7",0,"-"],[11,252,90,"36.0","147.4",0,"-"]],"Shivang Kumar":[[13,53,27,"8.8","115.2",9,"9.62"],[13,53,27,"8.8","115.2",9,"9.62"]],"Suryansh Shedge":[[12,165,57,"23.6","163.4",0,"13.33"],[7,158,57,"39.5","175.6",0,"-"]],"Vipraj Nigam":[[19,157,39,"26.2","176.4",13,"9.77"],[5,15,12,"15.0","150.0",2,"12.56"]],"Eshan Malinga":[[22,7,5,"7.0","41.2",33,"9.20"],[15,7,5,"7.0","41.2",20,"9.33"]],"Gurjapneet Singh":[[8,0,"-","-","-",4,"9.26"],[8,0,"-","-","-",4,"9.26"]],"Gurnoor Brar":[[1,0,"-","-","-",0,"14.00"],null],"Kartik Tyagi":[[34,24,7,"3.4","92.3",33,"9.98"],[14,11,6,"3.7","110.0",18,"9.76"]],"Mohsin Khan":[[31,25,13,"6.2","89.3",38,"8.41"],[7,0,0,"0.0","0.0",11,"8.14"]],"Mukesh Choudhary":[[24,8,4,"-","100.0",25,"9.58"],[8,2,2,"-","100.0",8,"8.89"]],"Sakib Hussain":[[11,5,5,"-","71.4",15,"9.45"],[11,5,5,"-","71.4",15,"9.45"]],"Vijaykumar Vyshak":[[26,16,13,"8.0","100.0",26,"10.47"],[10,2,1,"-","50.0",9,"10.65"]],"Yash Thakur":[[22,0,"-","-","-",27,"10.60"],[1,0,"-","-","-",2,"13.75"]],"Sherfane Rutherford":[[31,520,71,"24.8","142.9",1,"8.63"],[8,123,71,"24.6","164.0",0,"-"]],"Tristan Stubbs":[[47,986,71,"47.0","151.9",4,"11.50"],[14,275,60,"45.8","127.3",0,"-"]],"Prithvi Shaw":[[79,1892,99,"24.9","147.5",0,"-"],null],"Sarfaraz Khan":[[58,746,67,"22.6","137.4",0,"18.00"],[8,161,50,"23.0","169.5",0,"-"]],"Karun Nair":[[86,1712,89,"24.5","131.3",0,"-"],[2,18,13,"9.0","100.0",0,"-"]],"Pathum Nissanka":[[10,278,62,"27.8","158.9",0,"-"],[10,278,62,"27.8","158.9",0,"-"]],"Manish Pandey":[[180,4026,114,"29.8","122.0",0,"-"],[6,70,45,"35.0","142.9",0,"-"]],"Ben Dwarshuis":[[1,0,"-","-","-",1,"12.75"],[1,0,"-","-","-",1,"12.75"]],"Riyan Parag":[[97,1879,95,"26.5","144.3",9,"9.69"],[14,309,90,"23.8","157.7",2,"9.50"]],"Romario Shepherd":[[33,268,53,"24.4","175.2",17,"11.77"],[15,83,23,"20.8","125.8",7,"11.92"]],"Shardul Thakur":[[114,349,68,"12.5","132.7",119,"9.57"],[9,24,10,"12.0","80.0",12,"12.27"]],"Duan Jansen":[[1,0,"-","-","-",1,"13.25"],null],"Corbin Bosch":[[9,97,32,"32.3","154.0",13,"9.20"],[6,50,32,"50.0","161.3",12,"9.67"]],"Dasun Shanaka":[[10,89,29,"14.8","123.6",1,"10.00"],[7,63,29,"15.8","137.0",1,"10.00"]],"Jamie Overton":[[13,151,43,"30.2","162.4",14,"9.76"],[10,136,43,"27.2","158.1",14,"8.89"]],"Nandre Burger":[[18,14,10,"14.0","155.6",21,"9.67"],[13,14,10,"14.0","155.6",14,"10.11"]],"Nathan Ellis":[[17,19,12,"4.8","76.0",19,"8.67"],null],"Nuwan Thushara":[[8,0,"-","-","-",9,"9.43"],null],"Xavier Bartlett":[[13,40,18,"20.0","142.9",7,"11.13"],[9,29,18,"29.0","223.1",5,"11.58"]],"Sandeep Sharma":[[142,60,9,"12.0","80.0",151,"8.16"],[6,0,"-","-","-",5,"11.39"]],"Yash Dayal":[[43,4,3,"1.3","44.4",41,"9.58"],null],"Rahul Tewatia":[[124,1302,68,"24.6","138.1",32,"7.91"],[16,190,68,"27.1","143.9",0,"-"]],"Jayant Yadav":[[20,40,23,"20.0","111.1",8,"6.85"],null],"Shahbaz Ahmed":[[63,603,59,"21.5","123.3",27,"9.79"],[5,58,43,"-","141.5",5,"11.64"]],"Sachin Tendulkar":[[78,2349,100,"36.1","120.3",0,"9.67"],null],"Chris Gayle":[[141,5020,175,"40.2","149.5",18,"7.90"],null],"David Warner":[[184,6583,126,"41.7","139.5",0,"12.00"],null],"Virender Sehwag":[[104,2741,122,"28.9","154.8",6,"10.37"],null],"Suresh Raina":[[204,5554,100,"34.3","136.7",25,"7.39"],null],"Shikhar Dhawan":[[222,6769,106,"36.4","127.1",4,"8.25"],null],"Gautam Gambhir":[[154,4234,93,"33.1","124.2",0,"-"],null],"Kevin Pietersen":[[36,1005,103,"38.7","134.4",7,"7.41"],null],"Faf du Plessis":[[154,4773,96,"37.3","135.8",0,"16.00"],null],"Matthew Hayden":[[32,1107,93,"39.5","137.2",0,"-"],null],"Andre Russell":[[139,2655,88,"29.5","174.1",123,"9.51"],null],"Jacques Kallis":[[98,2444,89,"29.4","109.2",65,"7.94"],null],"Shane Watson":[[145,3891,117,"31.4","138.1",92,"7.93"],null],"Kieron Pollard":[[189,3437,87,"28.6","147.6",69,"8.79"],null],"Dwayne Bravo":[[160,1563,70,"23.0","129.5",183,"8.38"],null],"Glenn Maxwell":[[141,2820,95,"24.7","155.1",41,"8.30"],null],"Irfan Pathan":[[103,1158,60,"23.6","120.9",80,"7.78"],null],"Yusuf Pathan":[[174,3226,100,"30.7","143.4",42,"7.40"],null],"Albie Morkel":[[90,976,73,"25.7","141.9",85,"8.21"],null],"Adam Gilchrist":[[80,2069,109,"27.6","138.4",1,"0.00"],null],"Brendon McCullum":[[109,2883,158,"28.3","131.6",0,"-"],null],"Kumar Sangakkara":[[71,1687,94,"26.0","121.2",0,"-"],null],"Dinesh Karthik":[[257,4843,97,"27.7","135.3",0,"-"],null],"Wriddhiman Saha":[[169,2934,115,"24.9","127.6",0,"-"],null],"Parthiv Patel":[[139,2867,81,"23.7","121.1",0,"-"],null],"Lasith Malinga":[[122,88,17,"8.0","88.9",170,"7.14"],null],"Dale Steyn":[[95,167,19,"8.3","103.7",97,"6.91"],null],"Brett Lee":[[38,124,25,"13.8","127.8",25,"7.51"],null],"Zaheer Khan":[[99,117,23,"8.4","83.0",102,"7.59"],null],"Mitchell Johnson":[[54,167,16,"12.8","101.8",61,"8.29"],null],"Ashish Nehra":[[88,48,29,"8.0","70.6",106,"7.85"],null],"Morne Morkel":[[70,130,23,"13.0","138.3",77,"7.69"],null],"Praveen Kumar":[[119,341,34,"10.0","108.3",90,"7.73"],null],"Doug Bollinger":[[27,21,16,"21.0","91.3",38,"7.19"],null],"Dirk Nannes":[[29,4,3,"4.0","30.8",28,"7.29"],null],"Vinay Kumar":[[104,310,26,"12.4","112.3",105,"8.39"],null],"Shane Warne":[[55,198,34,"11.6","92.1",57,"7.27"],null],"Muttiah Muralitharan":[[66,20,6,"3.3","66.7",66,"6.66"],null],"Anil Kumble":[[42,36,8,"18.0","73.5",47,"6.56"],null],"Amit Mishra":[[162,381,31,"13.6","90.7",174,"7.38"],null],"Piyush Chawla":[[192,634,24,"12.0","111.8",192,"7.96"],null],"Daniel Vettori":[[34,121,29,"17.3","107.1",28,"6.79"],null],"Pragyan Ojha":[[92,16,3,"1.8","34.0",89,"7.37"],null],"Michael Hussey":[[59,1980,116,"40.4","122.4",0,"-"],null],"Rahul Dravid":[[89,2216,75,"29.5","116.1",0,"-"],null],"Sourav Ganguly":[[59,1369,99,"26.3","106.8",10,"7.89"],null],"Ricky Ponting":[[10,91,28,"11.4","71.1",0,"-"],null],"Shaun Marsh":[[71,2489,115,"40.1","133.0",0,"-"],null],"Aaron Finch":[[92,2105,88,"26.0","128.0",1,"9.35"],null],"Robin Uthappa":[[205,4986,88,"28.5","130.3",0,"-"],null],"Ambati Rayudu":[[204,4348,100,"29.6","127.5",0,"-"],null],"Mahela Jayawardene":[[80,1817,110,"30.8","123.4",0,"-"],null],"Murali Vijay":[[106,2628,127,"28.3","122.0",0,"8.17"],null],"James Faulkner":[[60,531,46,"20.4","135.5",59,"8.69"],null],"Corey Anderson":[[30,538,95,"24.5","127.2",11,"10.46"],null],"Moises Henriques":[[62,1002,74,"27.8","126.8",42,"8.14"],null],"Ben Cutting":[[21,238,39,"23.8","168.8",10,"9.16"],null],"Thisara Perera":[[37,427,40,"19.4","136.9",31,"8.73"],null],"Stuart Binny":[[95,880,48,"20.5","128.8",22,"7.66"],null],"Hashim Amla":[[16,577,104,"44.4","141.8",0,"-"],null],"Graeme Smith":[[29,739,91,"28.4","110.6",0,"-"],null],"Lendl Simmons":[[29,1079,100,"41.5","126.6",1,"11.33"],null],"Eoin Morgan":[[83,1414,68,"24.0","122.5",0,"-"],null],"Ross Taylor":[[55,1038,81,"27.3","123.6",0,"12.00"],null],"Ben Stokes":[[45,935,107,"24.6","134.0",28,"8.64"],null],"Shai Hope":[[9,183,41,"26.1","150.0",0,"-"],null],"Ramakrishna Ghosh":[[1,0,"-","-","-",1,"8.00"],[1,0,"-","-","-",1,"8.00"]],"Rasikh Salam Dar":[[25,43,10,"8.6","102.4",29,"10.01"],[12,3,3,"-","150.0",19,"9.46"]],"Daryl Mitchell":[[15,351,63,"27.0","131.5",1,"12.12"],null],"Jake Fraser-McGurk":[[15,385,84,"27.5","199.5",0,"-"],null],"Kusal Mendis":[[1,20,20,"20.0","200.0",0,"-"],null],"Raj Bawa":[[8,35,16,"11.7","109.4",2,"12.50"],[3,16,16,"16.0","114.3",2,"12.50"]],"Praful Hinge":[[7,3,3,"3.0","33.3",14,"11.73"],[7,3,3,"3.0","33.3",14,"11.73"]],"Sushant Mishra":[[2,1,1,"-","33.3",2,"10.58"],[2,1,1,"-","33.3",2,"10.58"]],"Deepak Hooda":[[125,1497,64,"18.9","127.6",10,"8.64"],null]};
+    let statsFor = '';
+    function playerStats() {
+      if (roomData?.status !== 'auction') return;
+      const name = PLAYER_POOL[roomData.currentIndex].name;
+      let box = document.getElementById('playerStats');
+      if (!box) {
+        box = document.createElement('div'); box.id = 'playerStats';
+        document.getElementById('playerName').after(box); statsFor = '';
+      }
+      if (statsFor === name) return;
+      statsFor = name;
+      const row = (label, r) => `<tr><th>${label}</th>${r.map(v => `<td>${v}</td>`).join('')}</tr>`;
+      const [career, recent] = STATS[name] || [];
+      box.innerHTML = career ? `<table><tr><th></th>${['M', 'Runs', 'HS', 'Avg', 'SR', 'Wkts', 'Econ'].map(h => `<th>${h}</th>`).join('')}</tr>${row('IPL', career)}${recent ? row('2026', recent) : ''}</table>` : '<p>No IPL stats found for this player.</p>';
+    }
     function squadHelper() {
       const team = roomData?.status === 'auction' && roomData.teams[myTeamCode];
       let box = document.getElementById('squadHelper');
@@ -1299,7 +1329,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     }
     // host can skip the rest of a Legends or Marquee set (two taps)
     const skipBtn = document.createElement('button');
-    skipBtn.id = 'btnSkipSet'; skipBtn.textContent = 'Skip rest of this set';
+    skipBtn.id = 'btnSkipSet'; skipBtn.textContent = 'Skip this set for everyone';
     skipBtn.className = 'hidden w-full mt-2 py-2.5 rounded-xl border border-hairline text-xs font-bold text-slate-200';
     document.getElementById('hostControlsBar').append(skipBtn);
     let armedSet = '';
@@ -1308,10 +1338,10 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const set = PLAYER_POOL[roomData.currentIndex].set;
       if (armedSet !== set) {
         armedSet = set; skipBtn.textContent = `Tap again to skip ${set}`;
-        setTimeout(() => { armedSet = ''; skipBtn.textContent = 'Skip rest of this set'; }, 4000);
+        setTimeout(() => { armedSet = ''; skipBtn.textContent = 'Skip this set for everyone'; }, 4000);
         return;
       }
-      armedSet = ''; skipBtn.textContent = 'Skip rest of this set';
+      armedSet = ''; skipBtn.textContent = 'Skip this set for everyone';
       await apply(d => {
         if (d.status !== 'auction' || PLAYER_POOL[d.currentIndex].set !== set) return null;
         let i = d.currentIndex;
@@ -1325,12 +1355,16 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     // small animations when the player or bid changes
     function animate() {
       if (roomData?.status !== 'auction') return;
-      [['currentBidValue', 'pop'], ['playerName', 'slide']].forEach(([id, name]) => {
+      const bid = document.getElementById('currentBidValue'), amount = bid.textContent;
+      if (shown.amount !== amount) {
+        shown.amount = amount; bid.classList.remove('bump'); void bid.offsetWidth; bid.classList.add('bump');
+      }
+      [['playerName', 'slide']].forEach(([id, name]) => {
         const el = document.getElementById(id);
         if (shown[id] === el.textContent) return;
         shown[id] = el.textContent; el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
       });
-      skipBtn.classList.toggle('hidden', !/^(Legends|Marquee)/.test(PLAYER_POOL[roomData.currentIndex].set));
+      skipBtn.classList.toggle('hidden', !unsubscribeRoom || !/^(Legends|Marquee)/.test(PLAYER_POOL[roomData.currentIndex].set));
       const ring = Math.max(0, Math.min(1, timeLeft() / ((roomData.timerDuration || 6) * 1000)));
       document.getElementById('timerBox').style.setProperty('--p', roomData.paused ? 1 : ring);
       const initials = document.getElementById('playerName').textContent.split(' ').map(w => w[0]).slice(0, 2).join('');
@@ -1438,12 +1472,57 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (roomData?.status === 'auction') { e.preventDefault(); e.returnValue = ''; }
     });
 
+    // pass, sit out a set, finish for me
+    let passedLot = '', passedSet = '', autoPilot = false, finishing = false;
+    const lotKey = () => roomData.code + ':' + roomData.currentIndex;
+    const setKey = () => roomData.code + ':' + PLAYER_POOL[roomData.currentIndex].set;
+    const isOut = () => roomData?.status === 'auction' && (passedLot === lotKey() || passedSet === setKey());
+    const extraButton = (label, parent, onClick) => {
+      const b = document.createElement('button'); b.textContent = label; b.onclick = () => onClick(b);
+      b.className = 'px-4 py-3 border border-hairline text-sm font-bold text-slate-200'; parent.append(b); return b;
+    };
+    const passBtn = extraButton('Pass', document.getElementById('bidDock'), () => {
+      if (roomData.highestBidderTeam === myTeamCode) return showToast('You hold the highest bid', 'info');
+      passedLot = lotKey(); renderAuction();
+    });
+    const tools = document.createElement('div'); tools.className = 'flex flex-wrap justify-center gap-2';
+    document.querySelector('.hero-card').after(tools);
+    const sitBtn = extraButton('Sit out this set', tools, () => { passedSet = passedSet === setKey() ? '' : setKey(); passedLot = ''; renderAuction(); });
+    const autoBtn = extraButton('Finish for me', tools, b => {
+      if (!autoPilot && !b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to finish'; setTimeout(() => delete b.dataset.armed, 4000); return; }
+      delete b.dataset.armed; autoPilot = !autoPilot;
+    });
+    const mySquad = document.createElement('details'); mySquad.className = 'feed';
+    mySquad.innerHTML = '<summary class="cursor-pointer text-lg font-extrabold text-white py-1"></summary><div class="space-y-1 mt-2 max-h-64 overflow-y-auto"></div>';
+    document.querySelector('#view-auction > .feed').before(mySquad);
+    let squadShown = '';
+    function extras() {
+      if (roomData?.status !== 'auction') { autoPilot = false; return; }
+      const solo = !unsubscribeRoom, team = roomData.teams[myTeamCode];
+      passBtn.classList.toggle('hidden', !team);
+      sitBtn.textContent = passedSet === setKey() ? 'Rejoin this set' : 'Sit out this set';
+      sitBtn.classList.toggle('hidden', !team);
+      autoBtn.classList.toggle('hidden', !solo || !team);
+      if (!autoBtn.dataset.armed) autoBtn.textContent = autoPilot ? 'Stop finishing' : 'Finish for me';
+      // alone against bots there is nobody to wait for
+      if (solo && team && (autoPilot || isOut()) && !roomData.paused && !finishing) { finishing = true; window.finishPlayer().finally(() => finishing = false); }
+      mySquad.classList.toggle('hidden', !team);
+      if (!team) return;
+      mySquad.firstElementChild.textContent = `Your players (${team.squad.length})`;
+      const html = team.squad.map(p => `<p class="flex justify-between gap-2"><span>${escapeHtml(p.name)}</span><span>${p.retained ? 'Retained' : fmtCr(p.price)}</span></p>`).reverse().join('') || '<p>No players yet.</p>';
+      if (html !== squadShown) mySquad.lastElementChild.innerHTML = squadShown = html;
+    }
+
     function applyTheme() {
       const theme = THEMES[myTeamCode], body = document.body;
       if ((body.dataset.team || '') === (theme ? myTeamCode : '')) return;
       if (!theme) return delete body.dataset.team;
       body.dataset.team = myTeamCode;
       ['--team', '--on-team', '--team-text'].forEach((name, i) => body.style.setProperty(name, theme[i]));
+      // jersey colours for the floodlights: [shirt, trim]
+      const JERSEY = { CSK: ['#f9cd05', '#1e63c8'], MI: ['#0a6cd6', '#d1ab3e'], RCB: ['#e0141c', '#d4af37'], KKR: ['#6b2fb3', '#f2c94c'], SRH: ['#ff6a13', '#c8102e'],
+        RR: ['#ff1f8f', '#2456d6'], DC: ['#1d5fd0', '#e2231a'], PBKS: ['#e31b2b', '#c9ced6'], LSG: ['#12a5e8', '#f28b20'], GT: ['#2b5190', '#c9a55c'] };
+      JERSEY[myTeamCode].forEach((c, i) => body.style.setProperty('--j' + (i + 1), c));
     }
 
     // countdown beeps and outbid alert
@@ -1484,7 +1563,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (sec > 3) tone(880);
       else for (let i = 0; i < (sec === 1 ? 4 : 2); i++) tone(sec === 1 ? 1760 : 1320, i * (sec === 1 ? 0.18 : 0.35));
     }
-    setInterval(() => { document.body.dataset.view = document.querySelector('[id^="view-"]:not(.hidden)')?.id || ''; if (roomData) document.documentElement.classList.remove('rejoining'); applyTheme(); squadHelper(); animate(); shareButton(); alerts(); seasonButton(); saveHistory(); }, 150);
+    setInterval(() => { document.body.dataset.view = document.querySelector('[id^="view-"]:not(.hidden)')?.id || ''; if (roomData) document.documentElement.classList.remove('rejoining'); applyTheme(); squadHelper(); playerStats(); animate(); shareButton(); alerts(); extras(); seasonButton(); saveHistory(); }, 150);
 
     function timeLeft() {
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
