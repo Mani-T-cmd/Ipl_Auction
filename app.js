@@ -312,7 +312,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     };
 
     function createInitialRoomDoc(code, hostId, hostName, hostTeam, isDemo = false) {
-      const purse = 120;
+      const purse = 135;
       const teams = {};
       teams[hostTeam] = { code: hostTeam, ownerId: hostId, ownerName: hostName, purse, spent: 0, squad: [] };
 
@@ -333,7 +333,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         hostId,
         status: 'lobby', // lobby | auction | results
         startingPurse: purse,
-        timerDuration: 4,
+        timerDuration: 7,
         currentIndex: 0,
         currentBid: PLAYER_POOL[0].base,
         highestBidderTeam: null,
@@ -559,8 +559,8 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         `;
       }).join('');
 
-      document.getElementById('settingPurse').value = String(roomData.startingPurse || 120);
-      document.getElementById('settingTimer').value = String(roomData.timerDuration || 4);
+      document.getElementById('settingPurse').value = String(roomData.startingPurse || 135);
+      document.getElementById('settingTimer').value = String(roomData.timerDuration || 7);
       const host = isHost();
       document.getElementById('settingPurse').disabled = !host;
       document.getElementById('settingTimer').disabled = !host;
@@ -600,7 +600,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const i = nextIndex({ teams }, 0), first = PLAYER_POOL[i];
       if (!first) return;
       await patchRoom({ status: 'auction', round2: null, cut: roomData.cut || [], seed, teams, currentIndex: i, currentBid: first.base, highestBidderTeam: null, highestBidderName: null, paused: false,
-        timerEndsAt: Date.now() + (roomData.timerDuration || 4) * 1000, feed: log(roomData, `Auction started! Now on block: ${first.name}`) });
+        timerEndsAt: Date.now() + (roomData.timerDuration || 7) * 1000, feed: log(roomData, `Auction started! Now on block: ${first.name}`) });
     };
 
     // =========================================================================
@@ -748,7 +748,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
           const price = priceNow(d, p);
           if (blockReason(t, p, price)) return u;
           return { ...u, currentBid: price, highestBidderTeam: code, highestBidderName: t.ownerName,
-            timerEndsAt: Date.now() + (d.timerDuration || 4) * 1000, feed: log(d, `${code} bid ${fmtCr(price)} for ${p.name}`) };
+            timerEndsAt: Date.now() + (d.timerDuration || 7) * 1000, feed: log(d, `${code} bid ${fmtCr(price)} for ${p.name}`) };
         }).finally(() => serving = false);
       }
       return true;
@@ -846,7 +846,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         const next = nextIndex(d, i);
         if (next >= PLAYER_POOL.length) return { status: 'results' };
         return { currentIndex: next, currentBid: PLAYER_POOL[next].base, highestBidderTeam: null, highestBidderName: null,
-          timerEndsAt: Date.now() + (d.timerDuration || 4) * 1000, feed: log(d, `Host skipped the rest of ${set}`) };
+          timerEndsAt: Date.now() + (d.timerDuration || 7) * 1000, feed: log(d, `Host skipped the rest of ${set}`) };
       });
     };
     // small animations when the player or bid changes
@@ -862,7 +862,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         shown[id] = el.textContent; el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
       });
       skipBtn.classList.toggle('hidden', !unsubscribeRoom || !/^(Legends|Marquee)/.test(PLAYER_POOL[roomData.currentIndex].set));
-      const ring = Math.max(0, Math.min(1, timeLeft() / ((roomData.timerDuration || 4) * 1000)));
+      const ring = Math.max(0, Math.min(1, timeLeft() / ((roomData.timerDuration || 7) * 1000)));
       document.getElementById('timerBox').style.setProperty('--p', roomData.paused ? 1 : ring);
       const initials = document.getElementById('playerName').textContent.split(' ').map(w => w[0]).slice(0, 2).join('');
       document.getElementById('playerAvatar').textContent = initials;
@@ -1018,7 +1018,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       ['--team', '--on-team', '--team-text'].forEach((name, i) => body.style.setProperty(name, theme[i]));
       // jersey colours for the floodlights: [shirt, trim]
       const JERSEY = { CSK: ['#f9cd05', '#1e63c8'], MI: ['#0a5cc4', '#d1ab3e'], RCB: ['#d0141c', '#1b2a5e'], KKR: ['#5a2a9e', '#e0b84c'], SRH: ['#ff6a13', '#111111'],
-        RR: ['#ee2a8a', '#1b2a6b'], DC: ['#1d5fd0', '#e2231a'], PBKS: ['#e31b2b', '#1d4fc4'], LSG: ['#e01f2d', '#1f56c9'], GT: ['#27447d', '#c9a55c'] };
+        RR: ['#ee2a8a', '#1b2a6b'], DC: ['#1d5fd0', '#e2231a'], PBKS: ['#e31b2b', '#1d4fc4'], LSG: ['#12a5e8', '#e01f2d'], GT: ['#27447d', '#c9a55c'] };
       JERSEY[myTeamCode].forEach((c, i) => body.style.setProperty('--j' + (i + 1), c));
     }
 
@@ -1081,7 +1081,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const key = `${roomData.code}|${roomData.currentIndex}|${roomData.timerEndsAt}`;
       if (key !== clockKey) {
         extra = lastLot >= 0 && lastLot !== roomData.currentIndex ? 800 : 0; lastLot = roomData.currentIndex;
-        clockKey = key; deadline = Date.now() + (roomData.timerDuration || 4) * 1000 + extra;
+        clockKey = key; deadline = Date.now() + (roomData.timerDuration || 7) * 1000 + extra;
       }
       return deadline - Date.now();
     }
@@ -1143,7 +1143,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const price = priceNow(d, p);
       if (blockReason(t, p, price)) return null;
       return { currentBid: price, highestBidderTeam: code, highestBidderName: name,
-        timerEndsAt: Date.now() + (d.timerDuration || 4) * 1000, feed: log(d, `${code} bid ${fmtCr(price)} for ${p.name}`) };
+        timerEndsAt: Date.now() + (d.timerDuration || 7) * 1000, feed: log(d, `${code} bid ${fmtCr(price)} for ${p.name}`) };
     });
     let bidding = false;
     window.placeBid = async () => {
@@ -1187,7 +1187,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const done = next >= PLAYER_POOL.length && !replay;
       return { ...u, lastResult: { id: 'r_' + Date.now(), type: sold ? 'SOLD' : 'UNSOLD', player: p.name, team: code, price: d.currentBid },
         status: done ? 'results' : 'auction', currentIndex: done ? index : next, currentBid: (replay ? unsold[0] : PLAYER_POOL[done ? index : next]).base,
-        highestBidderTeam: null, highestBidderName: null, timerEndsAt: Date.now() + (d.timerDuration || 4) * 1000,
+        highestBidderTeam: null, highestBidderName: null, timerEndsAt: Date.now() + (d.timerDuration || 7) * 1000,
         feed: log(d, sold ? `SOLD! ${p.name} to ${code} for ${fmtCr(d.currentBid)}` : `UNSOLD: ${p.name}`) };
     });
     window.hostMarkUnsold = async () => { if (isHost()) await settle(roomData.currentIndex, 'unsold'); };
@@ -1378,7 +1378,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         // a removed bot cannot keep the leading bid, so the player starts again
         const restart = d.status === 'auction' && d.highestBidderTeam && !teams[d.highestBidderTeam];
         return { teams, ...(restart ? { currentBid: PLAYER_POOL[d.currentIndex].base, highestBidderTeam: null, highestBidderName: null,
-          timerEndsAt: Date.now() + (d.timerDuration || 4) * 1000 } : {}) };
+          timerEndsAt: Date.now() + (d.timerDuration || 7) * 1000 } : {}) };
       });
       window.managePlayers();
     };
@@ -1527,7 +1527,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const nextPaused = !roomData.paused;
       await patchRoom({
         paused: nextPaused,
-        timerEndsAt: Date.now() + (roomData.timerDuration || 4) * 1000
+        timerEndsAt: Date.now() + (roomData.timerDuration || 7) * 1000
       });
     };
 
