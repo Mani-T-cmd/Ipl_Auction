@@ -753,21 +753,19 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       }
       return true;
     }
-    // host sends a heartbeat; if it stops, another player can take over
+    // host sends a heartbeat; if it stops, the next player becomes host automatically
     let beat = null, beatAt = Date.now();
     setInterval(() => {
-      let btn = document.getElementById('btnTakeHost');
       const online = unsubscribeRoom && roomData && roomData.status !== 'results';
       if (online && isHost()) patchRoom({ beat: Date.now() });
       if (!online || roomData.beat !== beat) { beat = roomData?.beat; beatAt = Date.now(); }
-      const away = online && !isHost() && roomData.teams[myTeamCode] && Date.now() - beatAt > 25000;
-      if (!away) return btn?.remove();
-      if (btn) return;
-      btn = document.createElement('button'); btn.id = 'btnTakeHost'; btn.textContent = 'Host is away: tap to take over';
-      btn.className = 'fixed bottom-4 left-4 right-4 z-50 py-3 rounded-xl bg-amber-500 text-black font-bold text-sm';
-      btn.onclick = () => { patchRoom({ hostId: currentUser.uid }); btn.remove(); };
-      document.body.append(btn);
-    }, 8000);
+      if (!online || isHost() || !roomData.teams[myTeamCode]) return;
+      const old = roomData.hostId, seen = roomData.beat;
+      const rank = Object.values(roomData.teams).filter(t => !t.ownerId.startsWith('bot_') && t.ownerId !== old).findIndex(t => t.code === myTeamCode);
+      if (rank < 0 || Date.now() - beatAt < 12000 + rank * 8000) return;
+      apply(d => d.hostId === old && d.beat === seen ? { hostId: currentUser.uid, beat: Date.now() } : null)
+        .then(() => { if (isHost()) showToast('The host left, so you are now the host', 'info'); });
+    }, 4000);
     // solo only: let the bots finish bidding at once, then sell
     window.finishPlayer = async () => {
       if (unsubscribeRoom || !isHost() || roomData.status !== 'auction' || roomData.paused) return;
@@ -816,14 +814,14 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         document.getElementById('bidDisabledReason').after(box); helperText = '';
       }
       const count = (...roles) => team.squad.filter(p => roles.includes(p.role)).length, size = team.squad.length;
-      // suggestion from rating, role need and purse; never below the money needed to reach 18
-      const player = PLAYER_POOL[roomData.currentIndex], safe = Math.max(0, team.purse - Math.max(0, 17 - size) * 0.3);
+      // suggestion from rating, role need and purse; never below the money needed to reach 11
+      const player = PLAYER_POOL[roomData.currentIndex], safe = Math.max(0, team.purse - Math.max(0, 10 - size) * 0.3);
       const target = { 'Batter': 5, 'WK': 2, 'All-Rounder': 3, 'Fast Bowler': 4, 'Spinner': 2 }[player.role];
       const value = (player.base + Math.max(0, player.tier - 7) ** 2 * 2.1) * (count(player.role) < target ? 1.15 : 0.7) * (roomData.startingPurse / 120);
       const suggested = Math.min(Math.max(value, player.base), safe, Math.max(player.base, team.purse * 0.22));
       const advice = size >= 25 || (player.isOS && team.squad.filter(p => p.isOS).length >= 8) || suggested < player.base ? 'Skip this one' : fmtCr(suggested);
       const chip = (label, have, want) => `<span class="px-2 py-1 rounded-lg border ${have >= want ? 'border-emerald-500/40 text-emerald-300' : 'border-hairline'}">${label} ${have}/${want}</span>`;
-      const html = `<div class="flex flex-wrap gap-1.5">${chip('Squad', size, 18)}${chip('Batters', count('Batter'), 5)}${chip('Keepers', count('WK'), 2)}${chip('All-rounders', count('All-Rounder'), 3)}${chip('Bowlers', count('Fast Bowler', 'Spinner'), 6)}<span class="px-2 py-1 rounded-lg border border-hairline">Overseas ${team.squad.filter(p => p.isOS).length}/8</span></div><p class="mt-2">Suggested maximum for this player: <b class="text-white">${advice}</b></p>`;
+      const html = `<div class="flex flex-wrap gap-1.5">${chip('Squad', size, 12)}${chip('Batters', count('Batter'), 5)}${chip('Keepers', count('WK'), 2)}${chip('All-rounders', count('All-Rounder'), 3)}${chip('Bowlers', count('Fast Bowler', 'Spinner'), 6)}<span class="px-2 py-1 rounded-lg border border-hairline">Overseas ${team.squad.filter(p => p.isOS).length}/8</span></div><p class="mt-2">Suggested maximum for this player: <b class="text-white">${advice}</b></p>`;
       if (html !== helperText) box.innerHTML = helperText = html;
     }
     // host can skip the rest of a Legends or Marquee set (two taps)
@@ -1365,10 +1363,24 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       document.getElementById('manageOverlay')?.remove();
       if (!isHost()) return;
       const others = Object.values(roomData.teams).filter(t => !t.ownerId.startsWith('bot_') && t.code !== myTeamCode);
+      const bots = Object.values(roomData.teams).filter(t => t.ownerId.startsWith('bot_'));
       const o = document.createElement('div');
       o.id = 'manageOverlay'; o.className = 'fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4';
-      o.innerHTML = `<div class="w-full max-w-md max-h-full overflow-y-auto space-y-2 bg-surface border border-hairline rounded-2xl p-4 text-xs text-slate-300"><b class="text-sm text-white">Manage players</b>${others.map(t => `<div class="flex items-center gap-2"><span class="flex-1 min-w-0">${escapeHtml(t.ownerName)} (${t.code})</span><button class="px-3 py-2 rounded-lg border border-hairline" onclick="makeHost('${t.code}')">Make host</button><button class="px-3 py-2 rounded-lg border border-red-500/40 text-red-300" onclick="kickPlayer('${t.code}')">Kick</button></div>`).join('') || '<p>No other players yet.</p>'}<button class="w-full py-2 rounded-lg border border-hairline" onclick="document.getElementById('manageOverlay').remove()">Close</button></div>`;
+      o.innerHTML = `<div class="w-full max-w-md max-h-full overflow-y-auto space-y-2 bg-surface border border-hairline rounded-2xl p-4 text-xs text-slate-300"><b class="text-sm text-white">Manage players</b>${others.map(t => `<div class="flex items-center gap-2"><span class="flex-1 min-w-0">${escapeHtml(t.ownerName)} (${t.code})</span><button class="px-3 py-2 rounded-lg border border-hairline" onclick="makeHost('${t.code}')">Make host</button><button class="px-3 py-2 rounded-lg border border-red-500/40 text-red-300" onclick="kickPlayer('${t.code}')">Kick</button></div>`).join('') || '<p>No other players yet.</p>'}${bots.map(t => `<div class="flex items-center gap-2"><span class="flex-1 min-w-0">${escapeHtml(t.ownerName)}, ${t.squad.length} players</span><button class="px-3 py-2 rounded-lg border border-red-500/40 text-red-300" onclick="removeBots(this, '${t.code}')">Remove</button></div>`).join('')}${bots.length > 1 ? `<button class="w-full py-2 rounded-lg border border-red-500/40 text-red-300" onclick="removeBots(this)">Remove all bots</button>` : ''}<button class="w-full py-2 rounded-lg border border-hairline" onclick="document.getElementById('manageOverlay').remove()">Close</button></div>`;
       document.body.append(o);
+    };
+    window.removeBots = async (btn, code) => {
+      if (!isHost()) return;
+      if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Tap again'; return; }
+      await apply(d => {
+        const teams = { ...d.teams };
+        Object.values(d.teams).filter(t => t.ownerId.startsWith('bot_') && (!code || t.code === code)).forEach(t => delete teams[t.code]);
+        // a removed bot cannot keep the leading bid, so the player starts again
+        const restart = d.status === 'auction' && d.highestBidderTeam && !teams[d.highestBidderTeam];
+        return { teams, ...(restart ? { currentBid: PLAYER_POOL[d.currentIndex].base, highestBidderTeam: null, highestBidderName: null,
+          timerEndsAt: Date.now() + (d.timerDuration || 4) * 1000 } : {}) };
+      });
+      window.managePlayers();
     };
     window.makeHost = async code => {
       const t = roomData.teams[code];
@@ -1593,10 +1605,11 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const osInXI = osCount();
       // 5 named substitutes; with 4 overseas in the XI the Impact Player must be Indian
       const bench = sorted.filter(p => !xi.includes(p));
-      const first = bench.find(p => osInXI < 4 || !p.isOS);
+      const allowed = p => osInXI < 4 || !p.isOS;
+      const first = bench.find(p => p.id === team.impact && allowed(p)) || bench.find(allowed);
       const impact = first ? [first, ...bench.filter(p => p !== first)].slice(0, 5) : [];
       const issues = [];
-      if (sq.length < 18) issues.push(`Squad needs ${18 - sq.length} more to reach the minimum of 18`);
+      if (sq.length < 11) issues.push(`Squad needs ${11 - sq.length} more to reach 11 players`);
       if (xi.length < 11) issues.push(`Only ${xi.length} eligible players for the XI`);
       if (!xi.some(p => p.role === 'WK')) issues.push('No wicketkeeper');
       if (xi.filter(bowls).length < 5) issues.push('Fewer than 5 bowling options');
@@ -1614,9 +1627,10 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const totalOS = sq.filter(p => p.isOS).length;
       const osFit = clamp(osInXI <= 4 ? (totalOS <= 8 ? 9.4 : 7.0) : 6.0);
       const avgSpend = sq.reduce((s, p) => s + (p.price || 1), 0) / sq.length;
-      const value = clamp(avgTier(sq) * 0.98 - Math.max(0, avgSpend - 7) * 0.18);
+      const value = clamp(avgTier(sq) * 0.98 - (sq.length < 11 ? Math.max(0, avgSpend - 7) * 0.18 : 0));
 
-      const overall = Number(((xi.length / 11) * (batting * 0.22 + finishing * 0.16 + bowling * 0.24 + balance * 0.18 + osFit * 0.10 + value * 0.10)).toFixed(1));
+      const base = (xi.length / 11) * (batting * 0.22 + finishing * 0.16 + bowling * 0.24 + balance * 0.18 + osFit * 0.10 + value * 0.10);
+      const overall = Number(Math.min(10, base + (xi.length === 11 && impact.length ? 0.2 : 0)).toFixed(1));
 
       let badge = 'Balanced Core';
       if (overall === 0) badge = 'Incomplete';
@@ -1650,7 +1664,8 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     let picks = [];
     window.editXI = () => {
       const team = roomData.teams[myTeamCode];
-      picks = evaluateTeamSmart(team).playingXI.map(p => p.id);
+      const e = evaluateTeamSmart(team);
+      picks = [...e.playingXI, ...e.impact.slice(0, 1)].map(p => p.id);
       const o = document.createElement('div');
       o.id = 'xiOverlay'; o.className = 'fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4';
       o.innerHTML = '<div id="xiBox" class="w-full max-w-md max-h-full flex flex-col gap-2 bg-surface border border-hairline rounded-2xl p-4 text-xs text-slate-300"></div>';
@@ -1659,8 +1674,8 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     window.toggleXI = id => {
       const sq = roomData.teams[myTeamCode].squad, isOS = x => sq.find(p => p.id === x)?.isOS;
       if (picks.includes(id)) picks = picks.filter(x => x !== id);
-      else if (picks.length >= 11) return showToast('Remove a player first', 'info');
-      else if (isOS(id) && picks.filter(isOS).length >= 4) return showToast('Only 4 overseas players in the XI', 'info');
+      else if (picks.length >= 12) return showToast('Remove a player first', 'info');
+      else if (isOS(id) && picks.filter(isOS).length >= 4) return showToast('Only 4 overseas players across the XI and Impact Player', 'info');
       else picks.push(id);
       drawXI();
     };
@@ -1672,14 +1687,14 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     };
     function drawXI() {
       const box = document.getElementById('xiBox'), top = document.getElementById('xiList')?.scrollTop || 0;
-      box.innerHTML = `<b class="text-sm text-white">Your Playing XI: ${picks.length}/11</b><p>Tap a name to remove or add. Use the arrows to set your batting order.</p>
-        <div id="xiList" class="overflow-y-auto space-y-1 min-h-0">${[...roomData.teams[myTeamCode].squad].sort((a, b) => (picks.indexOf(a.id) + 1 || 99) - (picks.indexOf(b.id) + 1 || 99)).map(p => `<div class="flex gap-1"><button onclick="toggleXI('${p.id}')" class="flex-1 min-w-0 flex justify-between gap-3 p-2.5 rounded-lg border text-left ${picks.includes(p.id) ? 'border-amber-500 bg-amber-500/10' : 'border-hairline'}"><span>${picks.includes(p.id) ? picks.indexOf(p.id) + 1 + '. ' : ''}${escapeHtml(p.name)}</span><span class="shrink-0">${p.role}${p.isOS ? ', OS' : ''}</span></button>${picks.includes(p.id) ? [[-1, '▲', 'up'], [1, '▼', 'down']].map(([step, icon, word]) => `<button onclick="moveXI('${p.id}', ${step})" aria-label="Move ${escapeHtml(p.name)} ${word}" class="w-10 shrink-0 rounded-lg border border-hairline">${icon}</button>`).join('') : ''}</div>`).join('')}</div>
+      box.innerHTML = `<b class="text-sm text-white">Your Playing XI: ${Math.min(picks.length, 11)}/11${picks.length === 12 ? ' + Impact Player' : ''}</b><p>Tap a name to remove or add. Use the arrows to set your batting order. A 12th pick is your Impact Player.</p>
+        <div id="xiList" class="overflow-y-auto space-y-1 min-h-0">${[...roomData.teams[myTeamCode].squad].sort((a, b) => (picks.indexOf(a.id) + 1 || 99) - (picks.indexOf(b.id) + 1 || 99)).map(p => `<div class="flex gap-1"><button onclick="toggleXI('${p.id}')" class="flex-1 min-w-0 flex justify-between gap-3 p-2.5 rounded-lg border text-left ${picks.includes(p.id) ? 'border-amber-500 bg-amber-500/10' : 'border-hairline'}"><span>${picks.includes(p.id) ? (picks.indexOf(p.id) === 11 ? 'Impact: ' : picks.indexOf(p.id) + 1 + '. ') : ''}${escapeHtml(p.name)}</span><span class="shrink-0">${p.role}${p.isOS ? ', OS' : ''}</span></button>${picks.includes(p.id) ? [[-1, '▲', 'up'], [1, '▼', 'down']].map(([step, icon, word]) => `<button onclick="moveXI('${p.id}', ${step})" aria-label="Move ${escapeHtml(p.name)} ${word}" class="w-10 shrink-0 rounded-lg border border-hairline">${icon}</button>`).join('') : ''}</div>`).join('')}</div>
         <div class="grid grid-cols-3 gap-2"><button class="py-2 rounded-lg border border-hairline" onclick="document.getElementById('xiOverlay').remove()">Cancel</button><button class="py-2 rounded-lg border border-hairline" onclick="saveXI(true)">Auto pick</button><button class="py-2 rounded-lg bg-amber-500 text-black font-bold" onclick="saveXI()">Save</button></div>`;
       document.getElementById('xiList').scrollTop = top;
     }
     window.saveXI = async auto => {
-      if (!auto && picks.length !== 11) return showToast('Pick exactly 11 players', 'info');
-      await patchRoom({ [`teams.${myTeamCode}.xi`]: auto ? [] : picks });
+      if (!auto && picks.length < 11) return showToast('Pick at least 11 players', 'info');
+      await patchRoom({ [`teams.${myTeamCode}.xi`]: auto ? [] : picks.slice(0, 11), [`teams.${myTeamCode}.impact`]: auto ? null : picks[11] || null });
       document.getElementById('xiOverlay').remove();
     };
 
