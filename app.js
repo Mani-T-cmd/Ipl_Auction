@@ -1200,7 +1200,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       KKR: { star: 0.85, roles: { 'Fast Bowler': 1.3, 'WK': 1.2 } }
     };
     const NEED = { 'Batter': 5, 'WK': 2, 'All-Rounder': 4, 'Fast Bowler': 5, 'Spinner': 3 };
-    let botLot = '', botLimits = {}, botWait = 0, botSeen = 0, botBusy = false;
+    let botLot = '', botLimits = {}, botWait = 0, botSeen = 0, botBusy = false, botThink = 0;
     function botLimit(t, p) {
       const st = STYLES[t.code] || Object.values(STYLES)[FRANCHISES.findIndex(f => f.code === t.code) % 4];
       let v = p.base + Math.pow(Math.max(0, p.tier - 7), 2) * 2.1 * (p.tier >= 9 ? st.star : 1);
@@ -1218,15 +1218,18 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const bidKey = roomData.currentBid + ':' + roomData.highestBidderTeam;
       if (bidKey !== botSeen) {
         botSeen = bidKey;
-        // steady pace: a bot answers 0.5 to 1.1 seconds after each price
-        botWait = (roomData.timerDuration || 7) * 1000 - 500 - Math.random() * 600;
+        // steady pace: a bot answers 0.3 to 0.8 seconds after each price
+        botWait = (roomData.timerDuration || 7) * 1000 - 300 - Math.random() * 500;
+        botThink = 2000 + Math.random() * 2000;
       }
       const keen = Object.values(roomData.teams).filter(t => {
         if (!t.ownerId.startsWith('bot_') || t.code === roomData.highestBidderTeam || blockReason(t, p, price)) return false;
         botLimits[t.code] ??= botLimit(t, p);
         return price <= botLimits[t.code];
       });
-      if (!keen.length || timeLeft() > botWait) return;
+      // every interested bot is near its highest price: think for 2 to 4 more seconds
+      const stretch = keen.every(t => price > botLimits[t.code] * 0.95);
+      if (!keen.length || timeLeft() > (stretch ? Math.max(800, botWait - botThink) : botWait)) return;
       const t = keen[Math.floor(Math.random() * keen.length)];
             if (botBusy) return;
       botBusy = true;
