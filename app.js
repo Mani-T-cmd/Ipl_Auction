@@ -1212,15 +1212,23 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     }
     function runBots() {
       const lot = roomData.code + ':' + roomData.currentIndex, now = Date.now();
-      if (lot !== botLot) { botLot = lot; botLimits = {}; botWait = now + 300; }
+      if (lot !== botLot) { botLot = lot; botLimits = {}; botSeen = null; }
       const p = PLAYER_POOL[roomData.currentIndex], price = priceNow(roomData, p);
-      if (roomData.currentBid !== botSeen) { botSeen = roomData.currentBid; botWait = now + (unsubscribeRoom ? 350 + Math.random() * 450 : 150 + Math.random() * 200); }
+      // for each new price, pick how much time will be left when a bot answers
+      const bidKey = roomData.currentBid + ':' + roomData.highestBidderTeam;
+      if (bidKey !== botSeen) {
+        botSeen = bidKey;
+        const full = (roomData.timerDuration || 7) * 1000, roll = Math.random();
+        botWait = roll < 0.3 ? full - 400 - Math.random() * 1100   // quick
+          : roll < 0.65 ? full * (0.3 + Math.random() * 0.4)       // middle
+          : 700 + Math.random() * 800;                             // last second
+      }
       const keen = Object.values(roomData.teams).filter(t => {
         if (!t.ownerId.startsWith('bot_') || t.code === roomData.highestBidderTeam || blockReason(t, p, price)) return false;
         botLimits[t.code] ??= botLimit(t, p);
         return price <= botLimits[t.code];
       });
-      if (!keen.length || now < botWait) return;
+      if (!keen.length || timeLeft() > botWait) return;
       const t = keen[Math.floor(Math.random() * keen.length)];
             if (botBusy) return;
       botBusy = true;
