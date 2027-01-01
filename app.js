@@ -660,7 +660,6 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       else if (p.isOS && myTeam.squad.filter(x => x.isOS).length >= 8) disabledReason = 'Overseas limit reached (8 OS max)';
 
       bidBtn.disabled = Boolean(disabledReason) || bidding;
-      if (bidding) document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       reasonEl.textContent = disabledReason;
       if (disabledReason) document.getElementById('btnBidLabel').textContent = disabledReason;
       reasonEl.classList.toggle('hidden', !disabledReason);
@@ -1150,13 +1149,12 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (!roomData || bidding) return;
       bidding = true;
       const btn = document.getElementById('btnPlaceBid');
-      btn.disabled = true; btn.classList.add('sending'); document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       try {
         // every phone saves its own bid, without waiting for the host's phone
         await bidFor(myTeamCode, myName, roomData.currentIndex);
       }
       catch (err) { showToast(`Bid not sent, tap again (${err.code || 'error'})`, 'error'); }
-      finally { btn.classList.remove('sending'); bidding = false; if (roomData?.status === 'auction') renderAuction(); }
+      finally { bidding = false; if (roomData?.status === 'auction') renderAuction(); }
     };
 
     const owned = d => new Set(Object.values(d.teams).flatMap(t => t.squad.map(x => x.id)));
