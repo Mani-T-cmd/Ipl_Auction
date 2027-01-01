@@ -1137,9 +1137,9 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       return '';
     }
     const log = (d, text) => [{ id: 'f_' + Date.now() + Math.random(), text, ts: Date.now() }, ...(d.feed || []).slice(0, 22)];
-    const bidFor = (code, name) => apply(d => {
+    const bidFor = (code, name, lot) => apply(d => {
       const p = PLAYER_POOL[d.currentIndex], t = d.teams[code];
-      if (d.status !== 'auction' || d.paused || !t || d.highestBidderTeam === code) return null;
+      if (d.status !== 'auction' || d.paused || !t || d.highestBidderTeam === code || (lot !== undefined && d.currentIndex !== lot)) return null;
       const price = priceNow(d, p);
       if (blockReason(t, p, price)) return null;
       return { currentBid: price, highestBidderTeam: code, highestBidderName: name,
@@ -1152,12 +1152,8 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       const btn = document.getElementById('btnPlaceBid');
       btn.disabled = true; btn.classList.add('sending'); document.getElementById('btnBidLabel').textContent = 'Sending bid...';
       try {
-        if (!unsubscribeRoom || isHost()) await bidFor(myTeamCode, myName);
-        else {
-          await withTimeout(updateDoc(getRoomDocRef(roomCode), { [`requests.${myTeamCode}`]: { lot: roomData.currentIndex, at: Date.now() } }));
-          for (let i = 0; i < 40 && roomData?.requests?.[myTeamCode]; i++) await new Promise(r => setTimeout(r, 100));
-          if (roomData?.requests?.[myTeamCode]) showToast('The host is not responding', 'error');
-        }
+        // every phone saves its own bid, without waiting for the host's phone
+        await bidFor(myTeamCode, myName, roomData.currentIndex);
       }
       catch (err) { showToast(`Bid not sent, tap again (${err.code || 'error'})`, 'error'); }
       finally { btn.classList.remove('sending'); bidding = false; if (roomData?.status === 'auction') renderAuction(); }
