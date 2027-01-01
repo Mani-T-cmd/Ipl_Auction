@@ -1017,8 +1017,8 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       body.dataset.team = myTeamCode;
       ['--team', '--on-team', '--team-text'].forEach((name, i) => body.style.setProperty(name, theme[i]));
       // jersey colours for the floodlights: [shirt, trim]
-      const JERSEY = { CSK: ['#f9cd05', '#1e63c8'], MI: ['#0a6cd6', '#d1ab3e'], RCB: ['#e0141c', '#d4af37'], KKR: ['#6b2fb3', '#f2c94c'], SRH: ['#ff6a13', '#c8102e'],
-        RR: ['#ff1f8f', '#2456d6'], DC: ['#1d5fd0', '#e2231a'], PBKS: ['#e31b2b', '#c9ced6'], LSG: ['#12a5e8', '#f28b20'], GT: ['#2b5190', '#c9a55c'] };
+      const JERSEY = { CSK: ['#f9cd05', '#1e63c8'], MI: ['#0a5cc4', '#d1ab3e'], RCB: ['#d0141c', '#1b2a5e'], KKR: ['#5a2a9e', '#e0b84c'], SRH: ['#ff6a13', '#111111'],
+        RR: ['#ee2a8a', '#1b2a6b'], DC: ['#1d5fd0', '#e2231a'], PBKS: ['#e31b2b', '#1d4fc4'], LSG: ['#e01f2d', '#1f56c9'], GT: ['#27447d', '#c9a55c'] };
       JERSEY[myTeamCode].forEach((c, i) => body.style.setProperty('--j' + (i + 1), c));
     }
 
