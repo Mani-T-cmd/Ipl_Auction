@@ -1463,9 +1463,43 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     // chance of a winning, from 200 trial matches
     const odds = (a, b) => { let won = 0; for (let i = 0; i < 200; i++) if (playMatch(a, b, '').winner === a.code) won++; return Math.round(won / 2); };
     const playable = () => Object.values(roomData.teams).filter(t => t.squad.length >= 11);
+    // what the season depends on: squads and chosen XIs
+    const teamSig = t => (t.xi || []).join() + '|' + t.squad.map(p => p.id).sort().join();
+    const seasonSig = () => playable().map(t => t.code + ':' + teamSig(t)).sort().join(';');
+    const isReady = t => t.ownerId.startsWith('bot_') || t.confirmed === teamSig(t);
+    // same room and same teams always give the same luck, so nobody can re-roll
+    function seeded(text, run) {
+      let h = 2166136261;
+      for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+      const original = Math.random;
+      Math.random = () => {
+        let t = h = (h + 0x6D2B79F5) | 0;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      try { return run(); } finally { Math.random = original; }
+    }
+    let seasonBusy = false;
+    window.confirmTeam = async () => {
+      const team = roomData.teams[myTeamCode];
+      if (team) await patchRoom({ [`teams.${myTeamCode}.confirmed`]: teamSig(team) });
+    };
+    window.lockSeason = async () => {
+      if (isHost() && roomData.season) await patchRoom({ season: { ...roomData.season, locked: !roomData.season.locked } });
+    };
     window.playSeason = async () => {
-      if (!isHost() || roomData.season || playable().length < 2) return;
-      const teams = playable().map(ratings), by = code => teams.find(t => t.code === code), matches = [];
+      const old = roomData.season, sig = seasonSig();
+      if (seasonBusy || !isHost() || old?.locked || old?.sig === sig || playable().length < 2) return;
+      seasonBusy = true;
+      try {
+        const result = seeded(roomData.code + sig, simulateSeason);
+        await patchRoom({ season: { ...result, sig, runs: (old?.runs || 0) + 1, locked: false } });
+        window.showSeason();
+      } finally { seasonBusy = false; }
+    };
+    function simulateSeason() {
+      const teams = [...playable()].sort((a, b) => a.code.localeCompare(b.code)).map(ratings), by = code => teams.find(t => t.code === code), matches = [];
       const table = teams.map(t => ({ code: t.code, played: 0, won: 0, diff: 0 })), row = code => table.find(r => r.code === code);
       for (let round = 0; round < (teams.length <= 3 ? 2 : 1); round++)
         teams.forEach((a, i) => teams.slice(i + 1).forEach(b => {
@@ -1484,9 +1518,8 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         const [q] = knockout(l1, e, 'Qualifier 2');
         champion = knockout(w1, q, 'Final')[0];
       } else champion = knockout(table[0].code, table[1].code, 'Final')[0];
-      await patchRoom({ season: { table, matches, champion } });
-      window.showSeason();
-    };
+      return { table, matches, champion };
+    }
     window.showSeason = () => {
       const season = roomData?.season;
       document.getElementById('seasonPanel')?.remove();
@@ -1504,14 +1537,26 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       let box = document.getElementById('seasonBox');
       if (roomData?.status !== 'results') { document.getElementById('seasonPanel')?.remove(); return box?.remove(); }
       if (!box) { box = document.createElement('div'); box.id = 'seasonBox'; box.className = 'space-y-2 text-center text-sm text-slate-300'; document.getElementById('view-results').prepend(box); }
-      const teams = playable(), key = JSON.stringify([isHost(), !!roomData.season, teams.map(t => [t.code, t.xi, t.squad.length])]);
+      const teams = playable(), season = roomData.season, sig = seasonSig();
+      const waiting = teams.filter(t => !isReady(t)), outdated = season && season.sig !== sig;
+      // the host's phone plays the season once everyone has confirmed
+      if (isHost() && teams.length > 1 && !waiting.length && (!season || outdated) && !season?.locked) window.playSeason();
+      const key = JSON.stringify([isHost(), myTeamCode, sig, waiting.map(t => t.code), season?.sig, season?.runs, season?.locked]);
       if (key === oddsKey && box.innerHTML) return;
       oddsKey = key;
       const mine = teams.find(t => t.code === myTeamCode);
-      oddsHtml = !roomData.season && mine && teams.length > 1 ? '<p>Your chances: ' + teams.filter(t => t !== mine).map(t => `v ${t.code} ${odds(ratings(mine), ratings(t))}%`).join(', ') + '</p>' : '';
-      box.innerHTML = oddsHtml + (roomData.season ? '<button onclick="showSeason()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-bold">View season</button>'
-        : teams.length < 2 ? '<p>A season needs two teams with 11 or more players.</p>'
-        : isHost() ? '<button onclick="playSeason()" class="w-full py-3 rounded-xl bg-amber-500 text-black font-bold">Play season</button>' : '<p>Waiting for the host to play the season.</p>');
+      oddsHtml = !season && mine && teams.length > 1 ? '<p>Your chances: ' + teams.filter(t => t !== mine).map(t => `v ${t.code} ${odds(ratings(mine), ratings(t))}%`).join(', ') + '</p>' : '';
+      const button = (action, text) => `<button onclick="${action}" class="w-full py-3 rounded-xl bg-amber-500 text-black font-bold">${text}</button>`;
+      let html = oddsHtml;
+      if (season) html += `<p>Season played ${season.runs || 1} time(s)${season.locked ? '. Results are locked.' : outdated ? '. Teams have changed since.' : ''}</p>` + button('showSeason()', 'View season');
+      if (teams.length < 2) html += '<p>A season needs two teams with 11 or more players.</p>';
+      else if (!season?.locked) {
+        if (mine && !isReady(mine)) html += button('confirmTeam()', 'Confirm my team');
+        if (waiting.length) html += `<p>Waiting for: ${waiting.map(t => t.code).join(', ')}</p>`;
+        if (isHost() && waiting.length && (!season || outdated)) html += button('playSeason()', 'Start anyway');
+      }
+      if (isHost() && season) html += button('lockSeason()', season.locked ? 'Unlock results' : 'Lock results');
+      box.innerHTML = html;
     }
 
     function renderExtras() {
