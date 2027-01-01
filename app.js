@@ -1200,7 +1200,7 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       KKR: { star: 0.85, roles: { 'Fast Bowler': 1.3, 'WK': 1.2 } }
     };
     const NEED = { 'Batter': 5, 'WK': 2, 'All-Rounder': 4, 'Fast Bowler': 5, 'Spinner': 3 };
-    let botLot = '', botLimits = {}, botWait = 0, botSeen = 0, botBusy = false, botCount = 0;
+    let botLot = '', botLimits = {}, botWait = 0, botSeen = 0, botBusy = false;
     function botLimit(t, p) {
       const st = STYLES[t.code] || Object.values(STYLES)[FRANCHISES.findIndex(f => f.code === t.code) % 4];
       let v = p.base + Math.pow(Math.max(0, p.tier - 7), 2) * 2.1 * (p.tier >= 9 ? st.star : 1);
@@ -1212,17 +1212,14 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
     }
     function runBots() {
       const lot = roomData.code + ':' + roomData.currentIndex, now = Date.now();
-      if (lot !== botLot) { botLot = lot; botLimits = {}; botSeen = null; botCount = 0; }
+      if (lot !== botLot) { botLot = lot; botLimits = {}; botSeen = null; }
       const p = PLAYER_POOL[roomData.currentIndex], price = priceNow(roomData, p);
       // for each new price, pick how much time will be left when a bot answers
       const bidKey = roomData.currentBid + ':' + roomData.highestBidderTeam;
       if (bidKey !== botSeen) {
         botSeen = bidKey;
-        const full = (roomData.timerDuration || 7) * 1000;
-        const roll = ++botCount <= 5 ? 0 : Math.random();           // the first few prices are always quick
-        botWait = roll < 0.75 ? full - 200 - Math.random() * 500    // quick
-          : roll < 0.9 ? full * (0.4 + Math.random() * 0.3)         // middle
-          : 800 + Math.random() * 700;                              // last second
+        // steady pace: a bot answers 0.5 to 1.1 seconds after each price
+        botWait = (roomData.timerDuration || 7) * 1000 - 500 - Math.random() * 600;
       }
       const keen = Object.values(roomData.teams).filter(t => {
         if (!t.ownerId.startsWith('bot_') || t.code === roomData.highestBidderTeam || blockReason(t, p, price)) return false;
