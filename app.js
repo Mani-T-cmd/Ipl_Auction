@@ -118,7 +118,11 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
         'Kumar Sangakkara*=8.8,Dinesh Karthik=8.7,Wriddhiman Saha=8.1,Parthiv Patel=8',
         'Ashish Nehra=8.6,RP Singh=8.2,Praveen Kumar=8.2,Dirk Nannes*=8.1,Morne Morkel*=8.6,Mitchell Johnson*=8.7,Vinay Kumar=8,Doug Bollinger*=8.2',
         'Anil Kumble=8.8,Pragyan Ojha=8.4,R Ashwin=9.1,Imran Tahir*=8.9,Piyush Chawla=8.5,Daniel Vettori*=8.5'].flatMap(more).map((p, n) => ({ ...p, id: 'x' + n })));
-      const marquee = [...current].sort((x, y) => y.tier - x.tier || y.base - x.base).slice(0, 12);
+      // crowd favourites open the auction, then the best rated fill the rest of the 24
+      const STARS = ['Rohit Sharma', 'Virat Kohli', 'MS Dhoni', 'Jasprit Bumrah', 'Hardik Pandya', 'Suryakumar Yadav', 'KL Rahul', 'Rishabh Pant',
+        'Shubman Gill', 'Yashasvi Jaiswal', 'Sanju Samson', 'Shreyas Iyer', 'Ravindra Jadeja', 'Rashid Khan', 'Sunil Narine', 'Jos Buttler', 'Travis Head', 'Abhishek Sharma'];
+      const rank = p => STARS.includes(p.name) ? 1 : 0;
+      const marquee = [...current].sort((x, y) => rank(y) - rank(x) || y.tier - x.tier || y.base - x.base).slice(0, 24);
       marquee.forEach((p, n) => p.set = `Marquee Set ${Math.floor(n / 6) + 1}`);
       const rest = current.filter(p => !marquee.includes(p));
       // split players into rounds of about 10 per role
@@ -1552,6 +1556,32 @@ SRH:40.15:Abhishek Sharma,Aniket Verma,Brydon Carse,Eshan Malinga,Harsh Dubey,He
       if (isHost() && season) html += button('lockSeason()', season.locked ? 'Unlock results' : 'Lock results');
       box.innerHTML = html;
     }
+
+    // bottom of the results screen: play again (host) or close
+    const endBar = document.createElement('div');
+    endBar.className = 'space-y-2';
+    endBar.innerHTML = '<button class="w-full py-3 rounded-xl bg-amber-500 text-black font-bold">Play again</button><button class="w-full py-3 rounded-xl border border-hairline font-bold text-slate-200">Close auction</button>';
+    const [againBtn, closeBtn] = endBar.children;
+    closeBtn.onclick = () => window.leaveRoom();
+    againBtn.onclick = async () => {
+      if (!isHost() || roomData.status !== 'results') return;
+      if (!againBtn.dataset.armed) {
+        againBtn.dataset.armed = '1'; againBtn.textContent = 'Tap again to clear all squads';
+        setTimeout(() => { delete againBtn.dataset.armed; againBtn.textContent = 'Play again'; }, 4000);
+        return;
+      }
+      const purse = roomData.startingPurse || 135;
+      const teams = Object.fromEntries(Object.values(roomData.teams).map(t => [t.code, { code: t.code, ownerId: t.ownerId, ownerName: t.ownerName, purse, spent: 0, squad: [] }]));
+      await patchRoom({ status: 'lobby', teams, season: null, round2: null, cut: [], currentIndex: 0, highestBidderTeam: null, highestBidderName: null,
+        paused: false, lastResult: null, feed: log(roomData, 'The host started a new auction') });
+    };
+    setInterval(() => {
+      if (!roomData) return;
+      if (roomData.status === 'lobby') { passedLot = ''; passedSet = ''; autoPilot = false; }
+      const view = document.getElementById('view-results');
+      if (view.lastElementChild !== endBar) view.append(endBar);
+      againBtn.classList.toggle('hidden', !isHost());
+    }, 500);
 
     function renderExtras() {
       let box = document.getElementById('lobbyExtras');
